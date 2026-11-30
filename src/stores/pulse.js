@@ -41,6 +41,10 @@ export const usePulseStore = defineStore('pulse', () => {
         return darkMode.value ? hexMap[400] : hexMap[600]
     })
 
+    const setCurrentUser = user => {
+        currentUser.value = user
+    }
+
     function toggleTheme() {
         darkMode.value = !darkMode.value;
         message.success(darkMode.value ? "Switched to Dark Mode" : "Switched to Light Mode");
@@ -105,6 +109,7 @@ export const usePulseStore = defineStore('pulse', () => {
 
     return {
         currentUser,
+        setCurrentUser,
         darkMode,
         brandColor,
         activeBrandColor,

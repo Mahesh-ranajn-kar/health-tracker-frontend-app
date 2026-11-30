@@ -62,12 +62,12 @@
           <a-alert type="info" show-icon message="Check your email for a verification code"
             :description="`A one-time code was sent to ${otpEmail}`" />
           <a-alert v-if="errorMessage" class="auth-alert" :message="errorMessage" type="error" show-icon />
-          <a-form class="auth-form" @finish="verifyOtp">
+          <a-form class="auth-form" :model="form" @finish="verifyOtp">
             <a-form-item>
               <a-input 
                 v-model:value="otpCode" 
                 size="large" 
-                maxlength="8" 
+                :maxlength="8" 
                 inputmode="numeric"
                 placeholder="Enter verification code" 
               />
@@ -124,9 +124,11 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from './authService'
+import { usePulseStore } from "../stores/pulse";
 import "./styles.css"
 
 const router = useRouter()
+const pulseStore = usePulseStore();
 
 const isSignup = ref(false)
 const isLoading = ref(false)
@@ -168,15 +170,16 @@ async function handleAuthSubmit() {
       })
     }
 
-    if (data?.otpRequired) {
-      otpRequired.value = true
-      otpChallengeId.value = data.challengeId
-      otpEmail.value = data.email || form.email
-      return
-    }
 
-    if(data != null) {
-      completeLogin(data?.data)
+    if(data != null && data?.data !== null) {
+      const resData = data.data;
+      if (resData?.otpRequired) {
+        otpRequired.value = true
+        otpChallengeId.value = resData.challengeId
+        otpEmail.value = resData?.user?.email || form.email
+        return
+      }
+      completeLogin(resData)
     }
 
   } catch (error) {
@@ -188,9 +191,12 @@ async function handleAuthSubmit() {
 }
 
 function completeLogin(data) {
+  const currentUser = JSON.stringify(data.user)
   localStorage.setItem('authenticated', 'true')
-  localStorage.setItem('user', JSON.stringify(data.user))
+  localStorage.setItem('user', currentUser)
   localStorage.setItem('token', data.token)
+
+  pulseStore.setCurrentUser(data.user)
   router.push('/dashboard')
 }
 
@@ -199,7 +205,9 @@ async function verifyOtp() {
   errorMessage.value = ''
   try {
     const data = await authService.verifyOtp({ challengeId: otpChallengeId.value, code: otpCode.value })
-    completeLogin(data)
+    if(data?.success) {
+      completeLogin(data.data)
+    }
   } catch (error) {
     errorMessage.value = error.response?.data?.message || error.message || 'OTP verification failed'
   } finally { isLoading.value = false }
