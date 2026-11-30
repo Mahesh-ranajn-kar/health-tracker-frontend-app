@@ -14,7 +14,7 @@
       <a-menu-item key="manage-activities"><i class="fa-solid fa-screwdriver-wrench menu-icon" />Manage Activities</a-menu-item>
       <a-menu-item key="profile"><i class="fa-solid fa-user-pen menu-icon" />My Profile &amp; Info</a-menu-item>
       <!-- <a-menu-item key="analytics"><i class="fa-solid fa-chart-line menu-icon" />Deep Analytics</a-menu-item> -->
-      <!-- <a-menu-item key="settings"><i class="fa-solid fa-gear menu-icon" />Settings</a-menu-item> -->
+      <a-menu-item key="settings"><i class="fa-solid fa-gear menu-icon" />Settings</a-menu-item>
     </a-menu>
 
     <div class="sider-user">

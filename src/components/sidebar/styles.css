@@ -19,7 +19,8 @@
   place-items: center;
   color: white;
   border-radius: 11px;
-  background: linear-gradient(135deg, #4f46e5, #8b5cf6);
+  background: linear-gradient(135deg, var(--pt-primary), #8b5cf6);
+  /* background: linear-gradient(135deg, #4f46e5, #8b5cf6); */
 }
 
 .app-sider {

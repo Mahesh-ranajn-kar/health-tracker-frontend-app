@@ -9,33 +9,38 @@ const router = createRouter({
       component: () => import("../pages/home/HomePage.vue")
     },
     {
-      path:'/login',
-      name:'login',
-      component:() => import('../auth/LoginPage.vue')
+      path: '/login',
+      name: 'login',
+      component: () => import('../auth/LoginPage.vue')
     },
     {
-      path:'/dashboard',
-      name:'dashboard',
-      component:() => import("../pages/Dashboard.vue")
+      path: '/dashboard',
+      name: 'dashboard',
+      component: () => import("../pages/Dashboard.vue")
     },
     {
-      path:'/users',
-      name:'users',
-      component:() => import("../pages/user-management/Users.vue")
+      path: '/users',
+      name: 'users',
+      component: () => import("../pages/user-management/Users.vue")
     },
     {
-      path:'/manage-activities',
-      name:'manage-activities',
-      component:() => import("../pages/ManageActivities.vue")
+      path: '/manage-activities',
+      name: 'manage-activities',
+      component: () => import("../pages/ManageActivities.vue")
     },
     {
-      path:'/profile',
-      name:'profile',
-      component:() => import("../pages/Profile.vue")
+      path: '/profile',
+      name: 'profile',
+      component: () => import("../pages/Profile.vue")
     },
     {
-      path:'/:pathMatch(.*)*',
-      redirect:'/'
+      path: '/settings',
+      name: 'settings',
+      component: () => import('../pages/settings/Settings.vue')
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/'
     }
   ],
 })
