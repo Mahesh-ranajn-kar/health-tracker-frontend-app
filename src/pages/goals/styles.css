@@ -1,0 +1,232 @@
+.page-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.week-card,
+.stats-row,
+.goal-activities-row,
+.error-alert,
+.reminders-card {
+    margin-bottom: 16px;
+}
+
+.week-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.week-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.week-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    text-align: center;
+}
+
+.week-title strong {
+    color: var(--pt-text);
+    font-size: 16px;
+}
+
+.week-title span {
+    color: var(--pt-muted);
+    font-size: 12px;
+}
+
+.stat-card {
+    height: 100%;
+}
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.stat-top div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.stat-top span {
+    font-size: 12px;
+    color: var(--pt-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.stat-top strong {
+    font-size: 27px;
+    color: var(--pt-text);
+}
+
+.empty-card {
+    margin-bottom: 16px;
+}
+
+.goal-card {
+    height: 100%;
+}
+
+.goal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.goal-title h3 {
+    margin: 0 0 4px;
+    color: var(--pt-text);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.goal-title p {
+    margin: 0;
+    color: var(--pt-muted);
+    font-size: 13px;
+}
+
+.goal-numbers {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    color: var(--pt-muted);
+    font-size: 13px;
+}
+
+.goal-numbers strong {
+    color: var(--pt-text);
+    font-size: 22px;
+}
+
+.goal-numbers em {
+    color: var(--pt-primary);
+    font-style: normal;
+    font-weight: 700;
+}
+
+.goal-progress small {
+    color: var(--pt-muted);
+    font-size: 12px;
+}
+
+.goal-activities {
+    margin: 14px 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--pt-border);
+}
+
+.section-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--pt-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+}
+
+.muted {
+    color: var(--pt-muted);
+    font-size: 13px;
+}
+
+.goal-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 14px;
+    border-top: 1px solid var(--pt-border);
+}
+
+.reminder-text {
+    color: var(--pt-muted);
+    font-size: 12px;
+}
+
+.reminder-time {
+    color: var(--pt-muted);
+    font-size: 12px;
+}
+
+.picker-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.auto-alert {
+    margin-bottom: 18px;
+}
+
+.draft-preview {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--pt-border);
+    border-radius: 10px;
+}
+
+.switch-label {
+    margin-left: 10px;
+    color: var(--pt-muted);
+}
+
+.reminder-config {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.reminder-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.button-icon {
+    margin-right: 8px;
+}
+
+@media (max-width: 560px) {
+    .page-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .week-title {
+        min-width: 0;
+    }
+}

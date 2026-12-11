@@ -1,5 +1,5 @@
 <template>
-  <a-layout-sider :width="248" :breakpoint="'lg'" :collapsed-width="70" class="app-sider">
+  <a-layout-sider :width="248" :breakpoint="'xl'" :collapsed-width="70" class="app-sider">
     <div class="brand-lockup">
       <div class="brand-mark"><i class="fa-solid fa-bolt" /></div>
       <span class="brand-mark-text">PulseTrack</span>
@@ -10,8 +10,9 @@
       <!-- <a-menu-item key="tweets"><i class="fa-solid fa-comment menu-icon" />Community Tweets</a-menu-item> -->
       <!-- <a-menu-item key="chatbot"><i class="fa-solid fa-robot menu-icon" />AI Assistant</a-menu-item> -->
       <a-menu-item v-if="isAdmin" key="users"><i class="fa-solid fa-users menu-icon" />User Management</a-menu-item>
-      <!-- <a-menu-item key="activities"><i class="fa-solid fa-list-check menu-icon" />Activity Feed</a-menu-item> -->
+      <a-menu-item key="activities"><i class="fa-solid fa-list-check menu-icon" />Activity Feed</a-menu-item>
       <a-menu-item key="manage-activities"><i class="fa-solid fa-screwdriver-wrench menu-icon" />Manage Activities</a-menu-item>
+      <a-menu-item key="goals"><i class="fa-solid fa-bullseye menu-icon" />Weekly Goals</a-menu-item>
       <a-menu-item key="profile"><i class="fa-solid fa-user-pen menu-icon" />My Profile &amp; Info</a-menu-item>
       <!-- <a-menu-item key="analytics"><i class="fa-solid fa-chart-line menu-icon" />Deep Analytics</a-menu-item> -->
       <a-menu-item key="settings"><i class="fa-solid fa-gear menu-icon" />Settings</a-menu-item>

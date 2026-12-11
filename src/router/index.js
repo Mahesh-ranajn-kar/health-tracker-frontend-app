@@ -24,9 +24,20 @@ const router = createRouter({
       component: () => import("../pages/user-management/Users.vue")
     },
     {
+      path: '/activities',
+      name: 'activities',
+      component: () => import('../pages/activities/ActivityFeed.vue'),
+    },
+    {
       path: '/manage-activities',
       name: 'manage-activities',
-      component: () => import("../pages/ManageActivities.vue")
+      component: () => import('../pages/activities/ManageActivities.vue'),
+    },
+    {
+      path:'/goals',
+      name:'goals',
+      component:()=>import('../pages/goals/Goals.vue'),
+      meta: { requiresAuth: true } 
     },
     {
       path: '/profile',
