@@ -54,6 +54,7 @@ const titles = {
   users: "User Management",
   activities: "Activity Feed",
   "manage-activities": "Manage Activities",
+  goals: "Weekly Goals",
   profile: "My Profile",
   analytics: "Deep Analytics",
   settings: "Settings",

@@ -80,7 +80,7 @@
   font-size: 11px;
 }
 
-@media (max-width: 991px) {
+@media (max-width: 1199px) {
   .brand-lockup {
     padding: 0 15px;
   }
