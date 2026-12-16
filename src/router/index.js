@@ -42,7 +42,7 @@ const router = createRouter({
     {
       path: '/profile',
       name: 'profile',
-      component: () => import("../pages/Profile.vue")
+      component: () => import("../pages/profile/Profile.vue")
     },
     {
       path: '/settings',
