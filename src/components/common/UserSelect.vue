@@ -4,6 +4,8 @@
     <a-select
       :value="selectedUserId"
       :options="options"
+      :loading="usersLoading"
+      aria-label="Viewing account"
       :disabled="!isAdmin"
       show-search
       option-filter-prop="label"
@@ -20,7 +22,7 @@ import { useViewUserStore } from '../../stores/viewUser.js'
 
 const emit = defineEmits(['change'])
 const store = useViewUserStore()
-const { users, selectedUserId, isAdmin, ownerId } = storeToRefs(store)
+const { users, usersLoading, selectedUserId, isAdmin, ownerId } = storeToRefs(store)
 
 const options = computed(() =>
   users.value.map((u) => ({

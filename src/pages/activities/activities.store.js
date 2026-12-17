@@ -20,6 +20,11 @@ export const useActivitiesStore = defineStore('activities', () => {
   const activityDraft = ref({})
   const statusUpdating = ref({}) // activity id -> true while its status request is running
 
+  const activityIcon = (c) =>
+    ({ fitness: "fa-person-running", work: "fa-code", social: "fa-comments" })[
+      c
+    ] || "fa-bolt";
+
   const filteredCrud = computed(() =>
     activities.value.filter(activity => {
       const categoryId = activity.activityTypeId ?? activity.activityType?.id
@@ -161,6 +166,7 @@ export const useActivitiesStore = defineStore('activities', () => {
 
   return {
     activities,
+    activityIcon,
     loading,
     error,
     activityTypes,
