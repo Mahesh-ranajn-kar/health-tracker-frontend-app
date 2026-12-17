@@ -14,7 +14,6 @@
         <div>
           <h2 id="activity-summary-title">Activity summary</h2>
           <p>{{ dateRange }}</p>
-          <p>In progress and incomplete include all dates.</p>
         </div>
         <a-segmented v-model:value="period" :options="periods" aria-label="Activity period" />
       </div>
