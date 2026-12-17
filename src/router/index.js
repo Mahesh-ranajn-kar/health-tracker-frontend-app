@@ -19,6 +19,12 @@ const router = createRouter({
       component: () => import("../pages/dashboard/Dashboard.vue")
     },
     {
+      path: '/tweets',
+      name: 'tweets',
+      beforeEnter: () => localStorage.getItem('token') ? true : { name: 'login' },
+      component: () => import('../pages/tweets/Tweets.vue')
+    },
+    {
       path: '/users',
       name: 'users',
       component: () => import("../pages/user-management/Users.vue")

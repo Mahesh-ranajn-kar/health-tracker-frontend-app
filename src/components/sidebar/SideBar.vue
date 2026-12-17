@@ -7,7 +7,7 @@
 
     <a-menu mode="inline" :selected-keys="[activeKey]" @click="({ key }) => switchTab(key)">
       <a-menu-item key="dashboard"><i class="fa-solid fa-chart-pie menu-icon" />Dashboard</a-menu-item>
-      <!-- <a-menu-item key="tweets"><i class="fa-solid fa-comment menu-icon" />Community Tweets</a-menu-item> -->
+      <a-menu-item key="tweets"><i class="fa-solid fa-comment menu-icon" />Community Tweets</a-menu-item>
       <!-- <a-menu-item key="chatbot"><i class="fa-solid fa-robot menu-icon" />AI Assistant</a-menu-item> -->
       <a-menu-item v-if="isAdmin" key="users"><i class="fa-solid fa-users menu-icon" />User Management</a-menu-item>
       <a-menu-item key="activities"><i class="fa-solid fa-list-check menu-icon" />Activity Feed</a-menu-item>
