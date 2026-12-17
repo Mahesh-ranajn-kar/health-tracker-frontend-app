@@ -1,3 +1,0 @@
-<template>
-    Dashboad page
-</template>

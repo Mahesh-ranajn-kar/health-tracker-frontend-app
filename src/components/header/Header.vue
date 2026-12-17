@@ -2,7 +2,7 @@
   <a-layout-header class="topbar">
     <div class="topbar-title">
       <strong>{{ pageTitle }}</strong>
-      <span>Monitor your users, activities, and platform metrics.</span>
+      <span v-if="route.name !== 'dashboard'">Monitor your users, activities, and platform metrics.</span>
     </div>
     <div class="topbar-actions">
       <a-input v-model:value="globalSearch" placeholder="Search users, activities..." allow-clear class="global-search">

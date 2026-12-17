@@ -41,7 +41,6 @@ export const useGoalsStore = defineStore('goals', () => {
   // The week shown on the Goals page (ISO date of its Monday).
   const weekStart = ref(weekStartOf())
   const goals = ref([])
-  const summary = ref(null)
   const myActivities = ref([])
   const reminders = ref([])
 
@@ -80,17 +79,6 @@ export const useGoalsStore = defineStore('goals', () => {
       error.value = err.response?.data?.message || 'Failed to load goals'
     } finally {
       loading.value = false
-    }
-  }
-
-  async function fetchSummary(week = weekStartOf()) {
-    try {
-      const res = await goalService.getSummary(week, viewedUserId())
-      if (res?.success) {
-        summary.value = res.data
-      }
-    } catch (err) {
-      error.value = err.response?.data?.message || 'Failed to load goal summary'
     }
   }
 
@@ -309,7 +297,6 @@ export const useGoalsStore = defineStore('goals', () => {
   return {
     weekStart,
     goals,
-    summary,
     myActivities,
     reminders,
     loading,
@@ -324,7 +311,6 @@ export const useGoalsStore = defineStore('goals', () => {
     isThisWeek,
     stats,
     fetchGoals,
-    fetchSummary,
     fetchMyActivities,
     changeWeek,
     goToThisWeek,

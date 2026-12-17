@@ -54,47 +54,8 @@
 
       <a-row :gutter="[16, 16]" class="goal-activities-row">
         <a-col v-for="goal in goals" :key="goal.id" :xs="24" :xl="12">
-          <a-card :bordered="false" class="goal-card">
-            <div class="goal-head">
-              <div class="goal-title">
-                <h3>{{ goal.title }}</h3>
-                <p v-if="goal.description">{{ goal.description }}</p>
-              </div>
-              <a-tag :color="statusMeta(goal.status).color">{{ statusMeta(goal.status).label }}</a-tag>
-            </div>
-
-            <div class="goal-progress">
-              <div class="goal-numbers">
-                <span><strong>{{ goal.currentValue }}</strong> / {{ goal.targetValue }} {{ goal.unit }}</span>
-                <em>{{ goal.progressPercent }}%</em>
-              </div>
-              <a-progress :percent="goal.progressPercent" :stroke-color="statusMeta(goal.status).stroke" :show-info="false" />
-              <small>{{ goalHint(goal) }}</small>
-            </div>
-
-            <div class="goal-activities">
-              <template v-if="goal.metric === 'ACTIVITIES'">
-                <span class="section-label"><i class="fa-solid fa-link" /> Grouped activities ({{ goal.activities.length }})</span>
-                <div v-if="goal.activities.length" class="chip-row">
-                  <a-tag v-for="a in goal.activities" :key="a.id" closable :color="statusColor(a.status)" @close="(e) => onChipClose(e, goal, a)">
-                    {{ a.name }} · {{ statusLabel(a.status) }}
-                  </a-tag>
-                </div>
-                <span v-else class="muted">Nothing grouped yet. Edit the goal to add activities.</span>
-              </template>
-              <template v-else>
-                <span class="section-label"><i class="fa-solid fa-circle-check" /> Completed this week ({{ goal.activities.length }})</span>
-                <div v-if="goal.activities.length" class="chip-row">
-                  <a-tag v-for="a in goal.activities" :key="a.id" color="success">{{ a.name }} · +{{ a.contribution }} {{ goal.unit }}</a-tag>
-                </div>
-                <span v-else class="muted">Complete an activity this week and it is counted automatically.</span>
-              </template>
-            </div>
-
-            <div class="goal-foot">
-              <span class="reminder-text">
-                <i :class="goal.reminderEnabled ? 'fa-regular fa-bell' : 'fa-regular fa-bell-slash'" /> {{ reminderSummary(goal) }}
-              </span>
+          <GoalCard :goal="goal" editable @unlink="removeActivityFromGoal(goal, $event)">
+            <template #actions>
               <a-space>
                 <a-tooltip title="Send me a reminder now">
                   <a-button size="small" aria-label="Send reminder now" @click="sendReminderNow(goal)"><i class="fa-regular fa-paper-plane" /></a-button>
@@ -104,8 +65,8 @@
                   <a-button size="small" danger>Delete</a-button>
                 </a-popconfirm>
               </a-space>
-            </div>
-          </a-card>
+            </template>
+          </GoalCard>
         </a-col>
       </a-row>
     </a-spin>
@@ -187,7 +148,7 @@
             <router-link to="/manage-activities">Log a new activity</router-link>
           </div>
           <div v-if="draft.activityIds.length" class="draft-preview">
-            <div class="goal-numbers">
+            <div class="draft-numbers">
               <span><strong>{{ draftValue }}</strong> of {{ draft.activityIds.length }} selected activities completed</span>
               <em>{{ draftPercent }}%</em>
             </div>
@@ -230,17 +191,15 @@ import { storeToRefs } from 'pinia'
 import { useGoalsStore } from './goals.store.js'
 import { formatDateTime } from '../../utils/utils.js'
 import UserSelect from '../../components/common/UserSelect.vue'
-import { statusColor, statusLabel } from '../activities/activityStatus.js'
+import GoalCard from '../../components/goals/GoalCard.vue'
+import { statusLabel } from '../activities/activityStatus.js'
 import {
   DAY_OPTIONS,
   METRIC_OPTIONS,
   activityInWeek,
   addDays,
   formatWeekRange,
-  goalHint,
   progressPercent,
-  reminderSummary,
-  statusMeta,
   unitOf,
   weekLabel,
   weekStartOf
@@ -313,12 +272,6 @@ watch(
 
 function onUserChange() {
   fetchGoals()
-}
-
-// Stop the tag from closing on its own; the list re-renders once the server confirms.
-function onChipClose(event, goal, activity) {
-  event.preventDefault()
-  removeActivityFromGoal(goal, activity.id)
 }
 
 onMounted(() => {

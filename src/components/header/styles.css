@@ -68,3 +68,12 @@
         width: 150px;
     }
 }
+@media (max-width: 480px) {
+    .topbar-actions {
+        gap: 8px;
+    }
+
+    .global-search {
+        display: none;
+    }
+}

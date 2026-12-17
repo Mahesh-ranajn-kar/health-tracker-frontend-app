@@ -20,6 +20,9 @@ export const isAdminUser = (user) => String(user?.role?.name || user?.roleName |
  */
 export const useViewUserStore = defineStore('viewUser', () => {
   const users = ref([])
+  const usersLoading = ref(false)
+  const usersError = ref(false)
+  let usersRequest = 0
   const selectedUserId = ref(null)
   const ownerId = ref(null) // the signed-in user this selection belongs to
 
@@ -35,6 +38,8 @@ export const useViewUserStore = defineStore('viewUser', () => {
       ownerId.value = user.id
       selectedUserId.value = user.id ?? null
       users.value = []
+      usersLoading.value = false
+      usersError.value = false
     }
   }
 
@@ -42,16 +47,31 @@ export const useViewUserStore = defineStore('viewUser', () => {
   async function loadUsers() {
     init()
     const user = readUser()
-    const self = { id: user.id, name: user.name || 'Me', email: user.email }
+    const request = ++usersRequest
+    const self = { id: user.id, name: user.name || 'Me' }
+    usersError.value = false
     if (!isAdminUser(user)) {
       users.value = [self]
+      usersLoading.value = false
       return
     }
+
+    usersLoading.value = true
+    const isCurrent = () => request === usersRequest && ownerId.value === user.id
     try {
-      const response = await api.get('/users', { silent: true })
-      users.value = Array.isArray(response.data) && response.data.length ? response.data : [self]
+      const { data: response } = await api.get('/users/directory', { silent: true })
+      if (!response?.success || !Array.isArray(response.data)) throw new Error('Invalid user list')
+      if (isCurrent()) {
+        users.value = response.data
+        if (!users.value.some(account => account.id === selectedUserId.value)) selectedUserId.value = user.id
+      }
     } catch {
-      users.value = [self]
+      if (isCurrent()) {
+        users.value = [self]
+        usersError.value = true
+      }
+    } finally {
+      if (isCurrent()) usersLoading.value = false
     }
   }
 
@@ -59,5 +79,5 @@ export const useViewUserStore = defineStore('viewUser', () => {
     selectedUserId.value = id
   }
 
-  return { users, selectedUserId, ownerId, isAdmin, init, loadUsers, select }
+  return { users, usersLoading, usersError, selectedUserId, ownerId, isAdmin, init, loadUsers, select }
 })
