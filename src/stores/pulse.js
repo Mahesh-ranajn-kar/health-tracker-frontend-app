@@ -2,129 +2,141 @@ import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { DEFAULT_BRAND_COLOR, normalizeHex, applyBrandTheme, generateBrandPalette } from '../utils/themeUtils.js'
+import { settingsService } from '../pages/settings/settingsService.js'
 
+const defaults = () => ({
+  darkMode: false,
+  brandColor: DEFAULT_BRAND_COLOR,
+  emailEnabled: false,
+  otpEnabled: false
+})
+const readUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('user') || '{}')
+  } catch {
+    return {}
+  }
+}
+const token = () => localStorage.getItem('token')
 
 export const usePulseStore = defineStore('pulse', () => {
+  const currentUser = ref(readUser())
+  const settings = ref(defaults())
+  const settingsReady = ref(false)
+  const settingsLoading = ref(false)
+  const settingsSaving = ref(false)
+  const settingsError = ref('')
+  const globalSearch = ref('')
+  let generation = 0
 
-  const read = (key, fallback) => {
-    try {
-      const value = localStorage.getItem(key)
-      return value ? JSON.parse(value) : fallback
-    } catch { return fallback }
-  }
-
-  const readString = (key, fallback) => {
-    try {
-      const value = localStorage.getItem(key)
-      if (!value) return fallback
-      // Handle both JSON-encoded strings and raw hex strings
-      const parsed = value.startsWith('"') ? JSON.parse(value) : value
-      return parsed || fallback
-    } catch { return fallback }
-  }
-
-  const currentUser = ref(read("user", read("user", {})));
-
-  // const profileDraft = ref({ ...currentUser.value, password: "", confirmPassword: "" });
-
-  const darkMode = ref(read('pulsetrack_dark', false)), globalSearch = ref('')
-
-  const brandColor = ref(normalizeHex(readString('pulsetrack_brand_color', DEFAULT_BRAND_COLOR)))
-
-  const settings = ref(read('pulsetrack_settings', {
-    realtimeSync: true,
-    weeklyDigest: true,
-    retention: '90 Days',
-    brandColor: DEFAULT_BRAND_COLOR
-  }))
-
+  const darkMode = computed(() => settings.value.darkMode)
+  const brandColor = computed(() => settings.value.brandColor)
   const activeBrandColor = computed(() => {
     const { hexMap } = generateBrandPalette(brandColor.value)
     return darkMode.value ? hexMap[400] : hexMap[600]
   })
+  const settingsBusy = computed(() => settingsLoading.value || settingsSaving.value)
 
-  const setCurrentUser = user => {
-    currentUser.value = user
+  function resetSettings() {
+    generation++
+    settings.value = defaults()
+    settingsReady.value = false
+    settingsLoading.value = false
+    settingsSaving.value = false
+    settingsError.value = ''
   }
 
-  function toggleTheme() {
-    darkMode.value = !darkMode.value;
-    message.success(darkMode.value ? "Switched to Dark Mode" : "Switched to Light Mode");
+  function setCurrentUser(user) {
+    if (user?.id !== currentUser.value?.id) resetSettings()
+    currentUser.value = user || {}
   }
 
-  async function setBrandColor(color, { persist = true, notify = false } = {}) {
-    const normalized = normalizeHex(color)
-    brandColor.value = normalized
-    settings.value.brandColor = normalized
-    applyBrandTheme(normalized, darkMode.value)
+  function clearSession() {
+    currentUser.value = {}
+    resetSettings()
+  }
 
-    if (persist) {
-      localStorage.setItem('pulsetrack_brand_color', normalized)
-      localStorage.setItem('pulsetrack_settings', JSON.stringify(settings.value))
-
-      // TODO: Call your backend API here later to persist the user's color preference:
-      // await api.put('/user/preferences/theme', { brandColor: normalized, darkMode: darkMode.value })
+  async function loadSettings() {
+    if (!token() || settingsLoading.value || settingsSaving.value) return
+    const request = ++generation
+    const session = token()
+    const isCurrent = () => request === generation && session === token()
+    settingsLoading.value = true
+    settingsError.value = ''
+    try {
+      const result = await settingsService.getSettings()
+      if (isCurrent()) {
+        settings.value = result
+        settingsReady.value = true
+      }
+    } catch (error) {
+      if (isCurrent()) {
+        settingsReady.value = false
+        settingsError.value = error.response?.data?.message || 'Could not load your settings'
+      }
+    } finally {
+      if (isCurrent()) settingsLoading.value = false
     }
+  }
 
-    if (notify) {
-      message.success(`Theme color updated to ${normalized.toUpperCase()}`)
+  // Save just the changed fields. Never reuse another account's browser preferences.
+  async function saveSettings(changes) {
+    if (!settingsReady.value || settingsBusy.value || !token()) return false
+    const request = generation
+    const session = token()
+    const isCurrent = () => request === generation && session === token()
+    settingsSaving.value = true
+    try {
+      const result = await settingsService.updateSettings(changes)
+      if (!isCurrent()) return false
+      settings.value = result
+      message.success('Settings saved successfully')
+      return true
+    } catch (error) {
+      if (isCurrent()) message.error(error.response?.data?.message || 'Could not save your settings')
+      return false
+    } finally {
+      if (isCurrent()) settingsSaving.value = false
     }
+  }
+
+  function toggleTheme(checked) {
+    return saveSettings({ darkMode: typeof checked === 'boolean' ? checked : !darkMode.value })
+  }
+
+  function setBrandColor(color) {
+    return saveSettings({ brandColor: normalizeHex(color) })
   }
 
   function resetBrandColor() {
-    setBrandColor(DEFAULT_BRAND_COLOR, { persist: true, notify: true })
+    return setBrandColor(DEFAULT_BRAND_COLOR)
   }
 
-  async function saveSettings() {
-    const normalized = normalizeHex(settings.value.brandColor || brandColor.value)
-    settings.value.brandColor = normalized
-    brandColor.value = normalized
-    localStorage.setItem('pulsetrack_brand_color', normalized)
-    localStorage.setItem('pulsetrack_settings', JSON.stringify(settings.value))
-    applyBrandTheme(normalized, darkMode.value)
-
-    // TODO: Call your backend API here later to save user settings & theme color:
-    // await api.put('/user/settings', settings.value)
-
-    message.success('Settings saved successfully!')
+  function setEmailEnabled(enabled) {
+    if (!enabled && settings.value.otpEnabled) {
+      message.error('Turn off two-factor authentication before disabling email notifications.')
+      return
+    }
+    return saveSettings({ emailEnabled: enabled })
   }
 
-  function saveProfile() {
-    currentUser.value = { ...profileDraft.value };
-    message.success("Personal profile updated successfully!");
+  function setOtpEnabled(enabled) {
+    if (enabled && !settings.value.emailEnabled) {
+      message.error('Enable email notifications before enabling two-factor authentication.')
+      return
+    }
+    return saveSettings({ otpEnabled: enabled })
   }
-
-  watch(
-    darkMode,
-    (v) => {
-      document.documentElement.classList.toggle("dark", v);
-      localStorage.setItem("pulsetrack_dark", JSON.stringify(v));
-    },
-    { immediate: true },
-  );
 
   watch([darkMode, brandColor], ([isDark, color]) => {
     document.documentElement.classList.toggle('dark', isDark)
-    localStorage.setItem('pulsetrack_dark', JSON.stringify(isDark))
     applyBrandTheme(color, isDark)
   }, { immediate: true })
 
-
-
-
-
-
   return {
-    currentUser,
-    setCurrentUser,
-    darkMode,
-    brandColor,
-    activeBrandColor,
-    toggleTheme,
-    settings,
-    saveSettings,
-    saveProfile,
-    setBrandColor,
-    resetBrandColor
+    currentUser, setCurrentUser, clearSession, globalSearch,
+    settings, settingsReady, settingsBusy, settingsLoading, settingsSaving, settingsError,
+    loadSettings, saveSettings, darkMode, brandColor, activeBrandColor,
+    toggleTheme, setBrandColor, resetBrandColor, setEmailEnabled, setOtpEnabled
   }
 })

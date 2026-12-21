@@ -57,8 +57,8 @@
           <GoalCard :goal="goal" editable @unlink="removeActivityFromGoal(goal, $event)">
             <template #actions>
               <a-space>
-                <a-tooltip title="Send me a reminder now">
-                  <a-button size="small" aria-label="Send reminder now" @click="sendReminderNow(goal)"><i class="fa-regular fa-paper-plane" /></a-button>
+                <a-tooltip :title="remindersAllowed ? 'Send me a reminder now' : 'Email notifications must be enabled in Settings'">
+                  <a-button size="small" aria-label="Send reminder now" :disabled="!remindersAllowed" @click="sendReminderNow(goal)"><i class="fa-regular fa-paper-plane" /></a-button>
                 </a-tooltip>
                 <a-button size="small" @click="openGoalModal(goal)">Edit</a-button>
                 <a-popconfirm title="Delete this goal?" ok-text="Delete" cancel-text="Cancel" @confirm="deleteGoal(goal.id)">
@@ -164,9 +164,10 @@
         />
 
         <a-form-item label="Reminders">
-          <a-switch v-model:checked="draft.reminderEnabled" />
-          <span class="switch-label">{{ draft.reminderEnabled ? 'Remind me about this goal' : 'No reminders' }}</span>
-          <div v-if="draft.reminderEnabled" class="reminder-config">
+          <a-switch aria-label="Remind me about this goal" v-model:checked="draft.reminderEnabled" :disabled="!remindersAllowed" />
+          <span class="switch-label">Remind me about this goal</span>
+          <p v-if="!remindersAllowed" class="switch-label"><template v-if="viewingOwnGoals">Enable Email Notifications in <router-link to="/settings">Settings</router-link> first.</template><template v-else>The selected user must enable Email Notifications in their own Settings first.</template></p>
+          <div v-if="remindersAllowed && draft.reminderEnabled" class="reminder-config">
             <a-checkbox-group v-model:value="draft.reminderDays" :options="DAY_OPTIONS" />
             <div class="reminder-row">
               <span>At</span>
@@ -189,6 +190,7 @@
 import { computed, onMounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useGoalsStore } from './goals.store.js'
+import { useViewUserStore } from '../../stores/viewUser.js'
 import { formatDateTime } from '../../utils/utils.js'
 import UserSelect from '../../components/common/UserSelect.vue'
 import GoalCard from '../../components/goals/GoalCard.vue'
@@ -207,7 +209,9 @@ import {
 import "./styles.css"
 
 const store = useGoalsStore()
-const { weekStart, goals, myActivities, reminders, loading, saving, error, modalOpen, isEditing, draft, browserPermission, unreadReminders, isThisWeek, stats } = storeToRefs(store)
+const viewUser = useViewUserStore()
+const viewingOwnGoals = computed(() => viewUser.selectedUserId === viewUser.ownerId)
+const { weekStart, goals, myActivities, reminders, loading, saving, error, remindersAllowed, modalOpen, isEditing, draft, browserPermission, unreadReminders, isThisWeek, stats } = storeToRefs(store)
 const {
   fetchGoals,
   fetchReminders,
@@ -271,6 +275,7 @@ watch(
 )
 
 function onUserChange() {
+  modalOpen.value = false
   fetchGoals()
 }
 

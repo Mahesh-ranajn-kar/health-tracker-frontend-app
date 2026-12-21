@@ -151,6 +151,10 @@ function switchAuthTab(mode) {
 async function handleAuthSubmit() {
   isLoading.value = true
   errorMessage.value = ''
+  localStorage.removeItem('token')
+  localStorage.removeItem('user')
+  localStorage.removeItem('authenticated')
+  pulseStore.clearSession()
 
   try {
     var data = null
@@ -179,7 +183,7 @@ async function handleAuthSubmit() {
         otpEmail.value = resData?.user?.email || form.email
         return
       }
-      completeLogin(resData)
+      await completeLogin(resData)
     }
 
   } catch (error) {
@@ -190,13 +194,16 @@ async function handleAuthSubmit() {
   }
 }
 
-function completeLogin(data) {
+async function completeLogin(data) {
+  if (!data?.token || !data?.user) throw new Error("Incomplete login response")
+  pulseStore.clearSession()
   const currentUser = JSON.stringify(data.user)
   localStorage.setItem('authenticated', 'true')
   localStorage.setItem('user', currentUser)
   localStorage.setItem('token', data.token)
 
   pulseStore.setCurrentUser(data.user)
+  await pulseStore.loadSettings()
   router.push('/dashboard')
 }
 
@@ -206,7 +213,7 @@ async function verifyOtp() {
   try {
     const data = await authService.verifyOtp({ challengeId: otpChallengeId.value, code: otpCode.value })
     if(data?.success) {
-      completeLogin(data.data)
+      await completeLogin(data.data)
     }
   } catch (error) {
     errorMessage.value = error.response?.data?.message || error.message || 'OTP verification failed'

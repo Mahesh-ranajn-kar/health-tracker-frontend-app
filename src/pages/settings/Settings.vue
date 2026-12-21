@@ -2,15 +2,19 @@
   <section>
     <div class="page-heading">
       <h2>Application Settings</h2>
-      <p>Configure appearance, theme colors, notifications, and telemetry preferences.</p>
+      <p>Manage your personal appearance, email notifications and login security. Changes save automatically.</p>
     </div>
 
     <a-card class="settings-card" :bordered="false">
+      <a-alert v-if="settingsError" :message="settingsError" type="error" show-icon>
+        <template #action><a-button size="small" @click="loadSettings">Retry</a-button></template>
+      </a-alert>
+      <a-spin :spinning="settingsLoading || settingsSaving">
       <a-form layout="vertical">
         <a-divider orientation="left">Appearance &amp; Theme</a-divider>
 
         <a-form-item label="Dark Mode" extra="Switch between light and dark surfaces adapted to your selected brand color">
-          <a-switch :checked="darkMode" checked-children="Dark" un-checked-children="Light" @change="toggleTheme" />
+          <a-switch aria-label="Dark Mode" :disabled="!canEdit" :checked="darkMode" checked-children="Dark" un-checked-children="Light" @change="toggleTheme" />
         </a-form-item>
 
         <a-form-item label="Theme Accent Color" extra="Choose a preset swatch or pick any custom hex color.">
@@ -20,6 +24,7 @@
                 v-for="preset in presetColors"
                 :key="preset.hex"
                 type="button"
+                :disabled="!canEdit"
                 class="swatch-btn"
                 :class="{ active: brandColor.toLowerCase() === preset.hex.toLowerCase() }"
                 :style="{ backgroundColor: preset.hex }"
@@ -36,7 +41,8 @@
                   type="color"
                   :value="brandColor"
                   aria-label="Pick custom theme color"
-                  @input="onNativeColorInput"
+                  @change="onNativeColorInput"
+                  :disabled="!canEdit"
                 />
                 <span class="color-preview-dot" :style="{ backgroundColor: brandColor }" />
                 <span class="hex-label">{{ brandColor.toUpperCase() }}</span>
@@ -44,6 +50,7 @@
 
               <a-input
                 v-model:value="hexInput"
+                :disabled="!canEdit"
                 placeholder="#4F46E5"
                 :maxlength="7"
                 class="hex-text-input"
@@ -52,7 +59,7 @@
 
               <a-button
                 v-if="brandColor.toLowerCase() !== DEFAULT_BRAND_COLOR.toLowerCase()"
-                @click="onResetColor"
+                @click="onResetColor" :disabled="!canEdit"
               >
                 Reset Default
               </a-button>
@@ -71,43 +78,36 @@
           </div>
         </a-form-item>
 
-        <!-- <a-divider orientation="left">General Preferences</a-divider>
-        <a-form-item label="Real-time Activity Stream Sync" extra="Automatically poll server for new user events every 5s">
-          <a-switch v-model:checked="settings.realtimeSync" checked-children="On" un-checked-children="Off" />
+        <a-divider orientation="left">General Preferences</a-divider>
+        <a-form-item label="Email Notifications" extra="Allow email notifications and enable goal reminders.">
+          <a-switch aria-label="Email Notifications" :checked="settings.emailEnabled" :disabled="!canEdit"
+            checked-children="On" un-checked-children="Off" @change="setEmailEnabled" />
         </a-form-item>
-        <a-form-item label="Email Weekly Digest" extra="Send summary report of top active users every Monday">
-          <a-switch v-model:checked="settings.weeklyDigest" checked-children="On" un-checked-children="Off" />
+        <a-form-item label="Two-Factor Authentication (OTP)" extra="Send a one-time verification code to your account email after entering your password. Email notifications must be enabled. Only turn this on if the app's mail server is configured and working.">
+          <a-switch aria-label="Two-Factor Authentication" :checked="settings.otpEnabled" :disabled="!canEdit"
+            checked-children="On" un-checked-children="Off" @change="setOtpEnabled" />
         </a-form-item>
-
-        <a-divider orientation="left">Security &amp; Data Retention</a-divider>
-        <a-form-item label="Activity Log Retention Period">
-          <a-select v-model:value="settings.retention" style="max-width: 320px">
-            <a-select-option value="30 Days">30 Days</a-select-option>
-            <a-select-option value="90 Days">90 Days</a-select-option>
-            <a-select-option value="1 Year">1 Year</a-select-option>
-            <a-select-option value="Forever">Forever</a-select-option>
-          </a-select>
-        </a-form-item>
-
-        <div class="form-actions">
-          <a-button type="primary" @click="saveSettings">Save Changes</a-button>
-        </div> -->
+        <a-alert v-if="settings.otpEnabled" type="info" show-icon message="A verification code will be required the next time you sign in." />
 
       </a-form>
+      </a-spin>
     </a-card>
   </section>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { message } from 'ant-design-vue'
 import { storeToRefs } from 'pinia'
 import { usePulseStore } from '../../stores/pulse.js'
 import { DEFAULT_BRAND_COLOR, normalizeHex } from '../../utils/themeUtils.js'
 import "./styles.css"
 
 const store = usePulseStore()
-const { settings, darkMode, brandColor, activeBrandColor } = storeToRefs(store)
-const { saveSettings, toggleTheme, setBrandColor, resetBrandColor } = store
+const { settings, darkMode, brandColor, activeBrandColor, settingsReady, settingsBusy, settingsLoading, settingsSaving, settingsError } = storeToRefs(store)
+const { loadSettings, toggleTheme, setBrandColor, resetBrandColor, setEmailEnabled, setOtpEnabled } = store
+const canEdit = computed(() => settingsReady.value && !settingsBusy.value)
+onMounted(loadSettings)
 
 const hexInput = ref(brandColor.value.toUpperCase())
 
@@ -126,18 +126,21 @@ const presetColors = [
 ]
 
 function onPickColor(hex) {
-  setBrandColor(hex, { persist: true, notify: false })
+  setBrandColor(hex)
 }
 
 function onNativeColorInput(event) {
-  setBrandColor(event.target.value, { persist: true, notify: false })
+  setBrandColor(event.target.value)
 }
 
-function onHexTextChange() {
+async function onHexTextChange() {
   const raw = hexInput.value.trim()
   if (/^#?[0-9A-Fa-f]{6}$/.test(raw)) {
-    setBrandColor(normalizeHex(raw), { persist: true, notify: false })
+    await setBrandColor(normalizeHex(raw))
+  } else {
+    message.error("Enter a valid six-digit hex color")
   }
+  hexInput.value = brandColor.value.toUpperCase()
 }
 
 function onResetColor() {

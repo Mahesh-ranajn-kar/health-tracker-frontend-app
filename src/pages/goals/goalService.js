@@ -10,6 +10,11 @@ export const goalService = {
     return response.data
   },
 
+  async getReminderEligibility(userId) {
+    const response = await api.get("/goals/reminder-eligibility", scope(userId))
+    return response.data
+  },
+
   async getSummary(week, userId) {
     const response = await api.get('/goals/summary', scope(userId, week ? { week } : {}))
     return response.data

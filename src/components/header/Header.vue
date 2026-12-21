@@ -5,11 +5,13 @@
       <span v-if="route.name !== 'dashboard'">Monitor your users, activities, and platform metrics.</span>
     </div>
     <div class="topbar-actions">
-      <a-input v-model:value="globalSearch" placeholder="Search users, activities..." allow-clear class="global-search">
+
+      <!-- <a-input v-model:value="globalSearch" placeholder="Search users, activities..." allow-clear class="global-search">
         <template #prefix><i class="fa-solid fa-magnifying-glass" /></template>
-      </a-input>
+      </a-input> -->
+
       <a-tooltip :title="darkMode ? 'Switch to light mode' : 'Switch to dark mode'">
-        <a-button shape="circle" size="large" @click="toggleTheme">
+        <a-button shape="circle" size="large" :disabled="!settingsReady || settingsBusy" @click="toggleTheme">
           <i :class="darkMode ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" />
         </a-button>
       </a-tooltip>
@@ -58,7 +60,7 @@ import { useRoute } from "vue-router";
 import { storeToRefs } from "pinia";
 import { usePulseStore } from "../../stores/pulse.js";
 const route = useRoute();
-const { darkMode, globalSearch } = storeToRefs(usePulseStore());
+const { darkMode, globalSearch, settingsReady, settingsBusy } = storeToRefs(usePulseStore());
 const { toggleTheme } = usePulseStore();
 
 const titles = {
