@@ -53,6 +53,7 @@ const router = createRouter({
     {
       path: '/settings',
       name: 'settings',
+      beforeEnter: () => localStorage.getItem('token') ? true : { name: 'login' },
       component: () => import('../pages/settings/Settings.vue')
     },
     {

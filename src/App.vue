@@ -12,7 +12,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePulseStore } from './stores/pulse.js'
 import { storeToRefs } from 'pinia'
@@ -21,7 +21,9 @@ import Sidebar from './components/sidebar/SideBar.vue'
 import Header from './components/header/Header.vue'
 
 const route = useRoute()
-const { darkMode, activeBrandColor } = storeToRefs(usePulseStore())
+const pulseStore = usePulseStore()
+const { darkMode, activeBrandColor } = storeToRefs(pulseStore)
+onMounted(() => pulseStore.loadSettings())
 const antdTheme = computed(() => ({
   algorithm: darkMode.value ? theme.darkAlgorithm : theme.defaultAlgorithm,
   token: {

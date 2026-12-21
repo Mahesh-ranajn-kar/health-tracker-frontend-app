@@ -31,7 +31,7 @@ const emptyDraft = (weekStart) => ({
   targetValue: 3,
   weekStart,
   activityIds: [],
-  reminderEnabled: true,
+  reminderEnabled: false,
   reminderEmail: false,
   reminderDays: ['MON', 'WED', 'FRI'],
   reminderTime: '18:00'
@@ -47,6 +47,22 @@ export const useGoalsStore = defineStore('goals', () => {
   const loading = ref(false)
   const saving = ref(false)
   const error = ref('')
+  const remindersAllowed = ref(false)
+  let eligibilityRequest = 0
+
+  async function fetchReminderEligibility() {
+    const request = ++eligibilityRequest
+    const owner = viewedUserId()
+    remindersAllowed.value = false
+    try {
+      const res = await goalService.getReminderEligibility(owner)
+      if (request === eligibilityRequest && owner === viewedUserId()) {
+        remindersAllowed.value = res?.success && res.data === true
+      }
+    } catch {
+      // Fail closed until the owner's preferences can be loaded.
+    }
+  }
 
   const modalOpen = ref(false)
   const isEditing = ref(false)
@@ -71,6 +87,7 @@ export const useGoalsStore = defineStore('goals', () => {
     loading.value = true
     error.value = ''
     try {
+      await fetchReminderEligibility()
       const res = await goalService.getGoals(weekStart.value, viewedUserId())
       if (res?.success) {
         goals.value = res.data
@@ -123,7 +140,11 @@ export const useGoalsStore = defineStore('goals', () => {
       }
       : emptyDraft(weekStart.value)
     modalOpen.value = true
-    await fetchMyActivities()
+    await Promise.all([fetchMyActivities(), fetchReminderEligibility()])
+    if (!remindersAllowed.value) {
+      draft.value.reminderEnabled = false
+      draft.value.reminderEmail = false
+    }
   }
 
   async function saveGoal() {
@@ -132,6 +153,7 @@ export const useGoalsStore = defineStore('goals', () => {
     const groupsActivities = g.metric === 'ACTIVITIES'
     if (groupsActivities && !g.activityIds.length) return message.error('Select at least one activity for this goal')
     if (!groupsActivities && !(Number(g.targetValue) >= 1)) return message.error('Target must be at least 1')
+    if (g.reminderEnabled && !remindersAllowed.value) return message.error("Enable email notifications in Settings before enabling goal reminders")
     if (g.reminderEnabled && !g.reminderDays.length) return message.error('Pick at least one reminder day')
 
     const payload = {
@@ -144,7 +166,7 @@ export const useGoalsStore = defineStore('goals', () => {
       // MINUTES / CALORIES goals are calculated from completed activities, nothing is grouped.
       activityIds: groupsActivities ? g.activityIds : [],
       reminderEnabled: g.reminderEnabled,
-      reminderEmail: g.reminderEmail,
+      reminderEmail: g.reminderEnabled && g.reminderEmail,
       reminderDays: g.reminderDays,
       reminderTime: g.reminderTime || '18:00',
       timezone: browserTimeZone()
@@ -163,6 +185,7 @@ export const useGoalsStore = defineStore('goals', () => {
       }
     } catch (err) {
       error.value = err.response?.data?.message || err.message || 'Could not save goal'
+      message.error(error.value)
     } finally {
       saving.value = false
     }
@@ -279,12 +302,13 @@ export const useGoalsStore = defineStore('goals', () => {
   }
 
   async function sendReminderNow(goal) {
+    if (!remindersAllowed.value) return message.error("Enable email notifications in Settings before sending goal reminders")
     try {
       await goalService.sendReminderNow(goal.id, viewedUserId())
       message.success('Reminder sent - check the bell icon')
       await pollReminders()
     } catch {
-      /* reported by the interceptor */
+      message.error("Could not send reminder. Check the email preference in Settings.")
     }
   }
 
@@ -302,6 +326,7 @@ export const useGoalsStore = defineStore('goals', () => {
     loading,
     saving,
     error,
+    remindersAllowed,
     modalOpen,
     isEditing,
     draft,
