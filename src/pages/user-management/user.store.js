@@ -135,7 +135,8 @@ export const useUserStore = defineStore('user', () => {
         ? await userService.updateUser(userPayload)
         : await userService.createUser(userPayload)
 
-      message.success(isEditing ? 'User updated successfully' : 'User created successfully')
+      if (!isEditing && res?.message?.includes('could not be sent')) message.warning(res.message)
+      else message.success(res?.message || (isEditing ? 'User updated successfully' : 'User created successfully'))
       loading.value = false
       await fetchUsers()
       userModalOpen.value = false

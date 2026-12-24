@@ -34,6 +34,7 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { usePulseStore } from "../../stores/pulse.js";
+import { clearSessionStorage } from "../../auth/sessionExpiry.js";
 import "./styles.css"
 
 const route = useRoute();
@@ -47,9 +48,7 @@ function switchTab(key) {
   router.push({ name: key });
 }
 function handleLogout() {
-  localStorage.removeItem("authenticated");
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
+  clearSessionStorage();
   pulseStore.clearSession();
   router.push({ name: "login" });
 }

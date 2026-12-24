@@ -8,7 +8,7 @@
         </p>
       </div>
       <a-space wrap>
-        <UserSelect @change="fetchActivities" />
+        <UserSelect v-if="isAdmin" @change="fetchActivities" />
         <a-button type="primary" @click="openActivityModal()"><i class="fa-solid fa-plus button-icon" />Create New
           Activity</a-button>
       </a-space>

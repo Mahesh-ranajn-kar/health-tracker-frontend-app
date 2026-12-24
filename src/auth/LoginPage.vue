@@ -124,6 +124,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from './authService'
+import { clearSessionStorage } from './sessionExpiry.js'
 import { usePulseStore } from "../stores/pulse";
 import "./styles.css"
 
@@ -151,9 +152,7 @@ function switchAuthTab(mode) {
 async function handleAuthSubmit() {
   isLoading.value = true
   errorMessage.value = ''
-  localStorage.removeItem('token')
-  localStorage.removeItem('user')
-  localStorage.removeItem('authenticated')
+  clearSessionStorage()
   pulseStore.clearSession()
 
   try {
@@ -178,6 +177,7 @@ async function handleAuthSubmit() {
     if(data != null && data?.data !== null) {
       const resData = data.data;
       if (resData?.otpRequired) {
+        otpCode.value = ""
         otpRequired.value = true
         otpChallengeId.value = resData.challengeId
         otpEmail.value = resData?.user?.email || form.email
@@ -187,6 +187,7 @@ async function handleAuthSubmit() {
     }
 
   } catch (error) {
+    if (isSignup.value && error.response?.status === 503) isSignup.value = false
     const msg = error.response?.data?.message || 'Authentication failed. Please try again.'
     errorMessage.value = msg
   } finally {
@@ -204,7 +205,8 @@ async function completeLogin(data) {
 
   pulseStore.setCurrentUser(data.user)
   await pulseStore.loadSettings()
-  router.push('/dashboard')
+  if (!localStorage.getItem("token")) return
+  router.replace('/dashboard')
 }
 
 async function verifyOtp() {
