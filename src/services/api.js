@@ -12,7 +12,7 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   // A wrong password or OTP is a normal login error, not an expired session.
   const path = (config.url || '').split('?')[0]
-  const isAuth = /(?:^|\/)auth\/(?:login|signup|verify-otp)\/?$/.test(path)
+  const isAuth = /(?:^|\/)auth\/(?:login|signup|verify-otp|forgot-password|verify-reset-otp|reset-password)\/?$/.test(path)
   const token = isAuth ? null : localStorage.getItem('token')
   config.sessionToken = token
   if (token) config.headers.Authorization = `Bearer ${token}`

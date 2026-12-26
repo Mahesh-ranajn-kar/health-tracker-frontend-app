@@ -47,7 +47,7 @@
             <strong>{{ seconds }} seconds</strong>
           </p>
 
-          <a-progress :percent="(seconds / 30) * 100" :show-info="false" stroke-color="#EA580C" />
+          <a-progress :percent="(seconds / SESSION_EXPIRY_SECONDS) * 100" :show-info="false" stroke-color="#EA580C" />
         </div>
 
         <!-- Logout button -->
@@ -75,7 +75,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { sessionExpiry, clearSessionStorage, resetSessionExpiry } from './auth/sessionExpiry.js'
+import { sessionExpiry, clearSessionStorage, resetSessionExpiry, SESSION_EXPIRY_SECONDS } from './auth/sessionExpiry.js'
 import { usePulseStore } from './stores/pulse.js'
 import { storeToRefs } from 'pinia'
 import { theme } from 'ant-design-vue'
@@ -89,7 +89,7 @@ const pulseStore = usePulseStore()
 const { darkMode, activeBrandColor } = storeToRefs(pulseStore)
 onMounted(() => pulseStore.loadSettings())
 
-const seconds = ref(10)
+const seconds = ref(SESSION_EXPIRY_SECONDS)
 let logoutTimer
 function stopCountdown() {
   clearInterval(logoutTimer)

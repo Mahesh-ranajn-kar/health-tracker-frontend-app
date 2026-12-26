@@ -1,5 +1,7 @@
 import { reactive, readonly } from 'vue'
 
+export const SESSION_EXPIRY_SECONDS = 30
+
 const state = reactive({ active: false, deadline: 0, token: null })
 export const sessionExpiry = readonly(state)
 
@@ -7,7 +9,7 @@ export const sessionExpiry = readonly(state)
 export function reportUnauthorized(requestToken) {
   if (!requestToken || requestToken !== localStorage.getItem('token') || state.active) return
   state.token = requestToken
-  state.deadline = Date.now() + 10_000
+  state.deadline = Date.now() + SESSION_EXPIRY_SECONDS * 1000
   state.active = true
 }
 

@@ -271,3 +271,17 @@ html.dark .bubble {
     padding: 40px 24px;
   }
 }
+.auth-help {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--a-muted);
+}
+.auth-forgot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -12px;
+  margin-bottom: 12px;
+}
+.auth-forgot .ant-btn-link { padding-right: 0; }
+.auth-recovery-link { margin-top: 8px; }
+.auth-success { margin-top: 16px; }
