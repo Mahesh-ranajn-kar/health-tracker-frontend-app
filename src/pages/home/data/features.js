@@ -34,11 +34,11 @@ export const features = [
     color: '#059669',
     background: '#d1fae5'
   },
-  {
-    title: 'AI Assistant',
-    description: 'Get assistance and helpful responses through the PulseTrack AI chatbot.',
-    icon: 'fa-solid fa-wand-magic-sparkles',
-    color: '#0891b2',
-    background: '#cffafe'
-  }
+  // {
+  //   title: 'AI Assistant',
+  //   description: 'Get assistance and helpful responses through the PulseTrack AI chatbot.',
+  //   icon: 'fa-solid fa-wand-magic-sparkles',
+  //   color: '#0891b2',
+  //   background: '#cffafe'
+  // }
 ]
