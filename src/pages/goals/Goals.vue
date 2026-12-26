@@ -14,13 +14,14 @@
     <a-card :bordered="false" class="week-card">
       <div class="week-bar">
         <div class="week-nav">
-          <a-button shape="circle" aria-label="Previous week" @click="changeWeek(-1)"><i class="fa-solid fa-chevron-left" /></a-button>
+          <a-button shape="circle" aria-label="Previous week" :disabled="allWeeks" @click="changeWeek(-1)"><i class="fa-solid fa-chevron-left" /></a-button>
           <div class="week-title">
-            <strong>{{ weekLabel(weekStart) }}</strong>
-            <span>{{ formatWeekRange(weekStart) }}</span>
+            <strong>{{ allWeeks ? 'All weeks' : weekLabel(weekStart) }}</strong>
+            <span>{{ allWeeks ? 'Past, current and upcoming goals' : formatWeekRange(weekStart) }}</span>
           </div>
-          <a-button shape="circle" aria-label="Next week" @click="changeWeek(1)"><i class="fa-solid fa-chevron-right" /></a-button>
-          <a-button v-if="!isThisWeek" @click="goToThisWeek">This week</a-button>
+          <a-button shape="circle" aria-label="Next week" :disabled="allWeeks" @click="changeWeek(1)"><i class="fa-solid fa-chevron-right" /></a-button>
+          <a-button :type="!allWeeks && isThisWeek ? 'primary' : 'default'" @click="goToThisWeek">This week</a-button>
+          <a-button :type="allWeeks ? 'primary' : 'default'" @click="showAllWeeks">All weeks</a-button>
         </div>
         <!-- <div>
           <a-button v-if="browserPermission === 'default'" @click="requestBrowserPermission">
@@ -47,14 +48,14 @@
 
     <a-spin :spinning="loading">
       <a-card v-if="!goals.length && !loading" :bordered="false" class="empty-card">
-        <a-empty description="No goals for this week yet">
+        <a-empty :description="allWeeks ? 'No goals yet' : 'No goals for this week yet'">
           <a-button type="primary" @click="openGoalModal()">Create a goal</a-button>
         </a-empty>
       </a-card>
 
       <a-row :gutter="[16, 16]" class="goal-activities-row">
         <a-col v-for="goal in goals" :key="goal.id" :xs="24" :xl="12">
-          <GoalCard :goal="goal" editable @unlink="removeActivityFromGoal(goal, $event)">
+          <GoalCard :goal="goal" :show-week="allWeeks" editable @unlink="removeActivityFromGoal(goal, $event)">
             <template #actions>
               <a-space>
                 <a-tooltip :title="remindersAllowed ? 'Send me a reminder now' : 'Email notifications must be enabled in Settings'">
@@ -211,12 +212,13 @@ import "./styles.css"
 const store = useGoalsStore()
 const viewUser = useViewUserStore()
 const viewingOwnGoals = computed(() => viewUser.selectedUserId === viewUser.ownerId)
-const { weekStart, goals, myActivities, reminders, loading, saving, error, remindersAllowed, modalOpen, isEditing, draft, browserPermission, unreadReminders, isThisWeek, stats } = storeToRefs(store)
+const { weekStart, allWeeks, goals, myActivities, reminders, loading, saving, error, remindersAllowed, modalOpen, isEditing, draft, browserPermission, unreadReminders, isThisWeek, stats } = storeToRefs(store)
 const {
   fetchGoals,
   fetchReminders,
   changeWeek,
   goToThisWeek,
+  showAllWeeks,
   openGoalModal,
   saveGoal,
   deleteGoal,
@@ -228,7 +230,7 @@ const {
 } = store
 
 const statCards = computed(() => [
-  { label: 'Goals this week', value: stats.value.total, icon: 'fa-solid fa-bullseye', bg: '#eef2ff', color: '#4f46e5' },
+  { label: allWeeks.value ? 'All goals' : isThisWeek.value ? 'Goals this week' : 'Goals in selected week', value: stats.value.total, icon: 'fa-solid fa-bullseye', bg: '#eef2ff', color: '#4f46e5' },
   { label: 'Completed', value: `${stats.value.completed} / ${stats.value.total}`, icon: 'fa-solid fa-trophy', bg: '#ecfdf5', color: '#059669' },
   { label: 'Average progress', value: `${stats.value.average}%`, icon: 'fa-solid fa-chart-pie', bg: '#f5f3ff', color: '#7c3aed' }
 ])

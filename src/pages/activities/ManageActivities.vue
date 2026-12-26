@@ -15,20 +15,23 @@
     </div>
 
     <a-card :bordered="false" class="filter-card">
-      <a-row :gutter="12">
-        <a-col :xs="24" :sm="16" :md="10">
+      <a-row :gutter="[12, 12]">
+        <a-col :xs="24" :sm="24" :md="10">
           <a-input v-model:value="crudSearch" allow-clear placeholder="Search logs by title or user">
             <template #prefix><i class="fa-solid fa-magnifying-glass" /></template>
           </a-input>
         </a-col>
       
-        <a-col :xs="24" :sm="8" :md="6">
-          <a-select v-model:value="crudCategory" style="width: 100%">
+        <a-col :xs="24" :sm="12" :md="7">
+          <a-select v-model:value="crudCategory" aria-label="Filter by activity type" style="width: 100%">
             <a-select-option
               v-for="type in activityTypesWithAll" :key="type.id" :value="type.id">
-              {{ type.name }}
+              {{ type.id === 'all' ? 'All activity types' : type.name }}
             </a-select-option>
           </a-select>
+        </a-col>
+        <a-col :xs="24" :sm="12" :md="7">
+          <a-select v-model:value="crudStatus" aria-label="Filter by activity status" style="width: 100%" :options="statusFilterOptions" />
         </a-col>
       </a-row>
     </a-card>
@@ -145,6 +148,7 @@ const {
   filteredCrud,
   crudSearch,
   crudCategory,
+  crudStatus,
   activityModalOpen,
   activityDraft,
   activityTypes,
@@ -161,6 +165,7 @@ const {
   deleteActivity,
   saveActivity,
 } = activitiesStore;
+const statusFilterOptions = [{ value: 'all', label: 'All statuses' }, ...ACTIVITY_STATUS_OPTIONS]
 const columns = [
   { title: "Name", dataIndex: "name", key: "name" },
   {

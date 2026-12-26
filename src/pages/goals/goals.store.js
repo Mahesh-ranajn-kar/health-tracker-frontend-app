@@ -40,6 +40,8 @@ const emptyDraft = (weekStart) => ({
 export const useGoalsStore = defineStore('goals', () => {
   // The week shown on the Goals page (ISO date of its Monday).
   const weekStart = ref(weekStartOf())
+  const allWeeks = ref(false)
+  let goalsRequest = 0
   const goals = ref([])
   const myActivities = ref([])
   const reminders = ref([])
@@ -84,18 +86,22 @@ export const useGoalsStore = defineStore('goals', () => {
   // ---------------------------------------------------------------- goals
 
   async function fetchGoals() {
+    const request = ++goalsRequest
+    const owner = viewedUserId()
+    const week = allWeeks.value ? undefined : weekStart.value
     loading.value = true
     error.value = ''
+    goals.value = []
     try {
       await fetchReminderEligibility()
-      const res = await goalService.getGoals(weekStart.value, viewedUserId())
-      if (res?.success) {
+      const res = await goalService.getGoals(week, owner)
+      if (request === goalsRequest && owner === viewedUserId() && res?.success) {
         goals.value = res.data
       }
     } catch (err) {
-      error.value = err.response?.data?.message || 'Failed to load goals'
+      if (request === goalsRequest) error.value = err.response?.data?.message || 'Failed to load goals'
     } finally {
-      loading.value = false
+      if (request === goalsRequest) loading.value = false
     }
   }
 
@@ -112,12 +118,19 @@ export const useGoalsStore = defineStore('goals', () => {
   }
 
   async function changeWeek(offset) {
+    allWeeks.value = false
     weekStart.value = addDays(weekStart.value, offset * 7)
     await fetchGoals()
   }
 
   async function goToThisWeek() {
+    allWeeks.value = false
     weekStart.value = weekStartOf()
+    await fetchGoals()
+  }
+
+  async function showAllWeeks() {
+    allWeeks.value = true
     await fetchGoals()
   }
 
@@ -138,7 +151,7 @@ export const useGoalsStore = defineStore('goals', () => {
         reminderDays: [...goal.reminderDays],
         reminderTime: goal.reminderTime
       }
-      : emptyDraft(weekStart.value)
+      : emptyDraft(allWeeks.value ? weekStartOf() : weekStart.value)
     modalOpen.value = true
     await Promise.all([fetchMyActivities(), fetchReminderEligibility()])
     if (!remindersAllowed.value) {
@@ -180,7 +193,7 @@ export const useGoalsStore = defineStore('goals', () => {
         modalOpen.value = false
         message.success(isEditing.value ? 'Goal updated successfully' : 'Goal created successfully')
         // Jump to the week the goal lives in so it is visible straight away.
-        weekStart.value = saved.weekStart
+        if (!allWeeks.value) weekStart.value = saved.weekStart
         await fetchGoals()
       }
     } catch (err) {
@@ -320,6 +333,7 @@ export const useGoalsStore = defineStore('goals', () => {
 
   return {
     weekStart,
+    allWeeks,
     goals,
     myActivities,
     reminders,
@@ -339,6 +353,7 @@ export const useGoalsStore = defineStore('goals', () => {
     fetchMyActivities,
     changeWeek,
     goToThisWeek,
+    showAllWeeks,
     openGoalModal,
     saveGoal,
     deleteGoal,

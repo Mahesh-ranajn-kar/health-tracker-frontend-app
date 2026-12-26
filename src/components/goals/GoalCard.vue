@@ -4,6 +4,7 @@
       <div class="goal-title">
         <span class="goal-type">{{ metricLabel }}</span>
         <h3>{{ goal.title }}</h3>
+        <p v-if="showWeek">{{ formatWeekRange(goal.weekStart) }}</p>
         <p v-if="goal.description">{{ goal.description }}</p>
       </div>
       <a-tag :color="status.color">{{ status.label }}</a-tag>
@@ -23,7 +24,7 @@
     <div class="goal-activities">
       <span class="section-label">
         <i :class="grouped ? 'fa-solid fa-link' : 'fa-solid fa-circle-check'" aria-hidden="true" />
-        {{ grouped ? 'Grouped activities' : 'Completed this week' }} ({{ activities.length }})
+        {{ grouped ? 'Grouped activities' : 'Completed in goal week' }} ({{ activities.length }})
       </span>
       <div v-if="activities.length" class="chip-row">
         <a-tag
@@ -53,11 +54,12 @@
 import { computed } from 'vue'
 import GoalAnalyticsPanel from './GoalAnalyticsPanel.vue'
 import { statusColor, statusLabel } from '../../pages/activities/activityStatus.js'
-import { METRIC_OPTIONS, goalHint, reminderSummary, statusMeta } from '../../pages/goals/goalUtils.js'
+import { METRIC_OPTIONS, formatWeekRange, goalHint, reminderSummary, statusMeta } from '../../pages/goals/goalUtils.js'
 
 const props = defineProps({
   goal: { type: Object, required: true },
-  editable: Boolean
+  editable: Boolean,
+  showWeek: Boolean
 })
 const emit = defineEmits(['unlink'])
 const grouped = computed(() => props.goal.metric === 'ACTIVITIES')

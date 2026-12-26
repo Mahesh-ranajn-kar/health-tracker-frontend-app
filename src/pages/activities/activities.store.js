@@ -15,6 +15,7 @@ export const useActivitiesStore = defineStore('activities', () => {
   const activityTypesWithAll = ref([])
   const crudSearch = ref('')
   const crudCategory = ref('all')
+  const crudStatus = ref('all')
   const activityModalOpen = ref(false)
   const isEditing = ref(false)
   const activityDraft = ref({})
@@ -33,7 +34,8 @@ export const useActivitiesStore = defineStore('activities', () => {
       const query = crudSearch.value.toLowerCase()
       const matchesSearch = String(activity.name ?? '').toLowerCase().includes(query) ||
         String(activity.userName ?? activity.user ?? '').toLowerCase().includes(query)
-      return matchesCategory && matchesSearch
+      const matchesStatus = crudStatus.value === 'all' || activity.status === crudStatus.value
+      return matchesCategory && matchesSearch && matchesStatus
     })
   )
 
@@ -173,6 +175,7 @@ export const useActivitiesStore = defineStore('activities', () => {
     activityTypesWithAll,
     crudSearch,
     crudCategory,
+    crudStatus,
     activityModalOpen,
     activityDraft,
     statusUpdating,

@@ -4,10 +4,21 @@ const categoryColors = ['#6366f1', '#0d9488', '#d97706', '#db2777', '#0284c7', '
 
 export function summarizeActivities(activities, days, today) {
   const end = toISODate(today)
-  const start = addDays(end, 1 - days)
-  const dailyCounts = new Map(
-    Array.from({ length: days }, (_, index) => [addDays(start, index), 0])
-  )
+  const all = days === 'all'
+  let start = all ? end : addDays(end, 1 - days)
+  if (all) {
+    for (const activity of activities) {
+      const timestamp = activity.status === 'COMPLETED' ? (activity.ended ?? activity.started) : activity.started
+      if (timestamp == null) continue
+      const date = new Date(timestamp)
+      if (!Number.isNaN(date.getTime()) && date <= today) {
+        const day = toISODate(date)
+        if (day < start) start = day
+      }
+    }
+  }
+  const dailyCounts = new Map()
+  for (let day = start; day <= end; day = addDays(day, 1)) dailyCounts.set(day, 0)
   const categoryCounts = new Map()
   let completed = 0
   let inProgress = 0
