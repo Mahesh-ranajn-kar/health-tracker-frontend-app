@@ -1,0 +1,132 @@
+name: Email Health Tracker Frontend Coverage and CI Results
+
+on:
+  workflow_run:
+    workflows: [Build and Deploy Health Tracker Frontend]
+    types: [completed]
+
+permissions:
+  actions: read
+
+jobs:
+  email-result:
+    name: Email the coverage result
+    # Never run the secret-bearing mail job for pull requests / fork workflows.
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      (github.event.workflow_run.conclusion == 'success' ||
+       github.event.workflow_run.conclusion == 'failure' ||
+       github.event.workflow_run.conclusion == 'timed_out')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send email with PulseTrack SMTP
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_FROM_NAME: ${{ secrets.MAIL_FROM_NAME }}
+          CI_ALERT_RECIPIENTS: ${{ secrets.CI_ALERT_RECIPIENTS }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          import io
+          import json
+          import os
+          import smtplib
+          import ssl
+          import subprocess
+          import zipfile
+          from email.message import EmailMessage
+          from email.utils import formataddr
+          from urllib.parse import urlencode
+
+          env = os.environ
+          repo = env['GITHUB_REPOSITORY']
+          run_id, attempt, run_url = env['RUN_ID'], env['RUN_ATTEMPT'], env['RUN_URL']
+          api = f'repos/{repo}/actions'
+          def github(path, *args):
+              return subprocess.check_output(['gh', 'api', *args, f'{api}/{path}'], timeout=40)
+
+          jobs = []
+          try:
+              pages = json.loads(github(f'runs/{run_id}/attempts/{attempt}/jobs?per_page=100', '--paginate', '--slurp'))
+              jobs = [job for page in pages for job in page['jobs']]
+          except (subprocess.SubprocessError, ValueError, KeyError):
+              print('::warning::Could not retrieve job results.')
+
+          test_job = next((job for job in jobs if job['name'] == 'Automated Testing and Coverage'), {})
+          steps = {step['name']: step['conclusion'] for step in (test_job.get('steps') or [])}
+          test_result = steps.get('Run Vitest and enforce 70% authentication line coverage')
+          passed = test_result == 'success' and steps.get('Check that Vitest generated a report') == 'success'
+          conclusion = env['RUN_CONCLUSION']
+          result = 'Coverage passed' if passed else 'CI completed without a confirmed coverage pass'
+          if not passed and test_result == 'failure':
+              result = 'Tests or coverage failed'
+          elif passed and conclusion != 'success':
+              result = 'Coverage passed; CI failed'
+
+          lines = [result, f'Repository: {repo}', f'Pipeline: {conclusion}',
+                   'Coverage scope: authentication, API and session/status dialogs',
+                   'Required line coverage: 70%']
+          try:
+              query = urlencode({'name': f'Vitest Coverage Report (attempt {attempt})'})
+              artifacts = json.loads(github(f'runs/{run_id}/artifacts?{query}'))['artifacts']
+              artifact = next((item for item in artifacts if not item['expired']), None)
+              if artifact:
+                  lines.append(f"Coverage report: {run_url}/artifacts/{artifact['id']}")
+                  # Parse only a bounded JSON file. Never extract or execute workflow artifacts.
+                  if artifact['size_in_bytes'] <= 10 * 1024 * 1024:
+                      raw = github(f"artifacts/{artifact['id']}/zip")
+                      with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                          entry = archive.getinfo('coverage-summary.json')
+                          if entry.file_size <= 1024 * 1024:
+                              totals = json.loads(archive.read(entry))['total']['lines']
+                              covered, total = int(totals['covered']), int(totals['total'])
+                              if 0 <= covered <= total and total > 0:
+                                  lines.append(f'Measured line coverage: {covered / total * 100:.2f}% ({covered}/{total} lines)')
+                  lines.append('Download the artifact and open index.html for the HTML coverage report.')
+          except (subprocess.SubprocessError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
+              print('::warning::Could not read coverage artifact. See the Actions run.')
+
+          failed_jobs = [job['name'] for job in jobs if job['conclusion'] in ('failure', 'timed_out')]
+          if failed_jobs:
+              lines.append(f'Failed jobs: {", ".join(failed_jobs)}')
+          lines.append(f'Actions run: {run_url}')
+
+          recipients = list(dict.fromkeys(a.strip() for a in env['CI_ALERT_RECIPIENTS'].split(',') if a.strip()))
+          required = ('MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM', 'MAIL_FROM_NAME')
+          missing = [key for key in required if not env[key].strip()]
+          if not recipients:
+              missing.append('CI_ALERT_RECIPIENTS')
+          if missing:
+              raise SystemExit(f'Set these repository secrets: {", ".join(missing)}.')
+          try:
+              port = int(env['MAIL_PORT'])
+              if not 1 <= port <= 65535:
+                  raise ValueError
+          except ValueError:
+              raise SystemExit('Set MAIL_PORT to a valid STARTTLS port (e.g. 587).') from None
+          message = EmailMessage()
+          message['From'] = formataddr((env['MAIL_FROM_NAME'], env['MAIL_FROM']))
+          message['To'] = ', '.join(recipients)
+          message['Subject'] = f'PulseTrack UI — {result}'
+          message.set_content('\n'.join(lines))
+          try:
+              with smtplib.SMTP(env['MAIL_HOST'], port, timeout=30) as smtp:
+                  smtp.starttls(context=ssl.create_default_context())
+                  smtp.ehlo()
+                  smtp.login(env['MAIL_USERNAME'], env['MAIL_PASSWORD'])
+                  refused = smtp.send_message(message, from_addr=env['MAIL_FROM'], to_addrs=recipients)
+          except (smtplib.SMTPException, OSError):
+              raise SystemExit('SMTP delivery failed. Check the email secrets and connection.') from None
+          if refused:
+              raise SystemExit('Some recipients refused the message. Check CI_ALERT_RECIPIENTS.')
