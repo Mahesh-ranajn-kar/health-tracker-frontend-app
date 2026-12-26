@@ -17,7 +17,7 @@
     <a-card :bordered="false" class="filter-card">
       <a-row :gutter="[12, 12]">
         <a-col :xs="24" :sm="24" :md="10">
-          <a-input v-model:value="crudSearch" allow-clear placeholder="Search logs by title or user">
+          <a-input v-model:value="crudSearch" allow-clear placeholder="Search logs by title">
             <template #prefix><i class="fa-solid fa-magnifying-glass" /></template>
           </a-input>
         </a-col>
