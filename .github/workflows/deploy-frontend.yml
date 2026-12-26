@@ -1,50 +1,86 @@
-name: Build and Deploy Frontend to OpenShift
+name: Build and Deploy Health Tracker Frontend
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build-deploy:
+  build:
+    name: Build
     runs-on: ubuntu-latest
-
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24.15.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the application
+        run: npm run build
+      - name: Upload the frontend build
+        uses: actions/upload-artifact@v6
+        with:
+          name: Frontend Build (attempt ${{ github.run_attempt }})
+          path: dist/
+          if-no-files-found: error
 
-    - name: Set up Node.js 24.15.0
-      uses: actions/setup-node@v4
-      with:
-        node-version: '24.15.0'
-        cache: npm
+  test:
+    name: Automated Testing and Coverage
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24.15.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Vitest and enforce 70% authentication line coverage
+        run: npm run test:coverage
+      - name: Check that Vitest generated a report
+        run: test -s coverage/coverage-summary.json && test -s coverage/index.html
+      - name: Upload the Vitest coverage report
+        if: ${{ !cancelled() && hashFiles('coverage/coverage-summary.json') != '' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: Vitest Coverage Report (attempt ${{ github.run_attempt }})
+          path: coverage/
+          if-no-files-found: error
 
-    - name: Install dependencies
-      run: npm ci
-
-    - name: Build the application (CI check)
-      run: npm run build
-
-    - name: OpenShift Client Installer
-      uses: redhat-actions/openshift-tools-installer@v3.3
-      with:
-        oc: "4"
-
-    - name: Log in to OpenShift
-      env:
-        OPENSHIFT_API_URL: ${{ secrets.OPENSHIFT_API_URL }}
-        OPENSHIFT_TOKEN: ${{ secrets.OPENSHIFT_TOKEN }}
-      run: |
-        oc login $OPENSHIFT_API_URL --token=$OPENSHIFT_TOKEN --insecure-skip-tls-verify=true
-
-    - name: Set project to agile-health-tracker-app
-      run: |
-        oc project agile-health-tracker-app
-
-    - name: Build and deploy the app to OpenShift
-      run: |
-        oc start-build health-tracker-frontend-app --follow
-
-    - name: Check deployment status
-      run: |
-        oc rollout status deployment/health-tracker-frontend-app
+  deploy:
+    name: Deploy to OpenShift
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: health-tracker-frontend-deploy
+      cancel-in-progress: false
+    steps:
+      - name: OpenShift Client Installer
+        uses: redhat-actions/openshift-tools-installer@v3.3
+        with:
+          oc: ${{ vars.OPENSHIFT_OC_VERSION || 'stable' }}
+      - name: Log in to OpenShift
+        env:
+          OPENSHIFT_API_URL: ${{ secrets.OPENSHIFT_API_URL }}
+          OPENSHIFT_TOKEN: ${{ secrets.OPENSHIFT_TOKEN }}
+        run: |
+          oc login "$OPENSHIFT_API_URL" --token="$OPENSHIFT_TOKEN" --insecure-skip-tls-verify=true
+      - name: Set project to agile-health-tracker-app
+        run: oc project agile-health-tracker-app
+      - name: Build and deploy the app to OpenShift
+        run: oc start-build health-tracker-frontend-app --follow --wait
+      - name: Check deployment status
+        run: oc rollout status deployment/health-tracker-frontend-app --timeout=300s
