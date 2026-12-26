@@ -60,10 +60,10 @@ describe('Login and signup', () => {
     const input = wrapper.get('input[placeholder="Enter password"]')
     expect(wrapper.findAll('#signup-rules li')).toHaveLength(6)
     for (const [password, missing] of [
-      ['Aa1!' + 'a'.repeat(7), ['12–72']],
+      ['Aa1!' + 'a'.repeat(7), ['Minimum 12']],
       ['Aa1!' + 'a'.repeat(8), []],
       ['Aa1!' + 'a'.repeat(68), []],
-      ['Aa1!' + 'a'.repeat(69), ['12–72']],
+      ['Aa1!' + 'a'.repeat(69), ['Minimum 12']],
       ['With spaces 1', ['symbol']],
       ['With spaces 1!', []],
       ['With accents 1!é', ['printable ASCII']],
@@ -71,8 +71,8 @@ describe('Login and signup', () => {
       ['UPPERCASE123!', ['lowercase']],
       ['WithoutDigits!', ['number']],
       ['With spaces 1!', []],
-      ['With spaces', ['12–72', 'number', 'symbol']],
-      ['', ['12–72', 'uppercase', 'lowercase', 'number', 'symbol', 'printable ASCII']]
+      ['With spaces', ['Minimum 12', 'number', 'symbol']],
+      ['', ['Minimum 12', 'uppercase', 'lowercase', 'number', 'symbol', 'printable ASCII']]
     ]) {
       await fill('Enter password', password)
       const rules = wrapper.find('#signup-rules')
