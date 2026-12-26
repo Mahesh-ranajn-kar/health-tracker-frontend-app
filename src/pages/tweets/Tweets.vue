@@ -31,7 +31,9 @@
     <a-skeleton v-if="loading && !posts.length" active avatar />
     <a-empty v-else-if="!feedError && !posts.length" description="No posts yet" />
 
-    <a-card v-for="post in posts" :key="post.id" class="post-card">
+    <a-alert v-if="focusedError" :message="focusedError" type="warning" show-icon />
+    <a-card v-for="post in displayedPosts" :key="post.id" :id="`post-${post.id}`" class="post-card"
+      :class="{ 'focused-post': post.id === Number(route.query.postId) }">
       <article :aria-label="`Post by ${post.author.name}`">
         <header class="post-heading">
           <a-avatar class="member-avatar" :src="post.author.profileImage || undefined">{{ post.author.name.charAt(0) }}</a-avatar>
@@ -106,7 +108,8 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { message } from 'ant-design-vue'
 import { usePulseStore } from '../../stores/pulse.js'
@@ -115,7 +118,32 @@ import { formatDateTime } from '../../utils/utils.js'
 import { tweetService } from './tweetService.js'
 
 const { currentUser } = storeToRefs(usePulseStore())
+const route = useRoute()
 const posts = ref([])
+const focusedPost = ref(null)
+const focusedError = ref('')
+const displayedPosts = computed(() => {
+  const post = focusedPost.value
+  return post && !posts.value.some(item => item.id === post.id) ? [post, ...posts.value] : posts.value
+})
+let focusVersion = 0
+
+watch(() => route.query.postId, async rawId => {
+  const version = ++focusVersion
+  const id = Number(rawId)
+  focusedPost.value = null
+  focusedError.value = ''
+  if (!Number.isInteger(id) || id <= 0) return
+  try {
+    const found = await tweetService.get(id)
+    if (version !== focusVersion) return
+    focusedPost.value = found
+    await nextTick()
+    document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  } catch {
+    if (version === focusVersion) focusedError.value = 'This post could not be loaded. It may have been deleted.'
+  }
+}, { immediate: true })
 const nextPost = ref(null)
 const draft = ref('')
 const loading = ref(false)
@@ -187,6 +215,7 @@ async function removePost(post) {
   try {
     await tweetService.remove(post.id)
     posts.value = posts.value.filter(item => item.id !== post.id)
+    if (focusedPost.value?.id === post.id) focusedPost.value = null
   } catch (error) {
     message.error(errorText(error, 'Could not delete the post.'))
   }
@@ -254,6 +283,7 @@ onMounted(loadFeed)
 
 <style scoped>
 .community { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.focused-post { outline: 2px solid var(--pt-primary); outline-offset: 2px; }
 .community-heading { padding: 2px 0 6px; }
 .community-heading h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); line-height: 1.15; letter-spacing: -.025em; }
 .community-heading p { margin: 6px 0 0; color: var(--pt-muted); }

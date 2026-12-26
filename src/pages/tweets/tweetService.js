@@ -1,6 +1,11 @@
 import api from '../../services/api.js'
 
 export const tweetService = {
+  async get(id) {
+    const { data } = await api.get(`/tweets/${id}`)
+    return data.data
+  },
+
   async list(beforeId) {
     const { data } = await api.get('/tweets', { params: { beforeId } })
     return data.data

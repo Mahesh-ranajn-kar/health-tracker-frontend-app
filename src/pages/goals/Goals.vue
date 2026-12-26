@@ -6,7 +6,7 @@
         <p>Set a weekly target, group the activities that count towards it, and track your progress.</p>
       </div>
       <a-space wrap>
-        <UserSelect @change="onUserChange" />
+        <UserSelect v-if="isAdmin" @change="onUserChange" />
         <a-button type="primary" @click="openGoalModal()"><i class="fa-solid fa-plus button-icon" />New Goal</a-button>
       </a-space>
     </div>
@@ -22,13 +22,13 @@
           <a-button shape="circle" aria-label="Next week" @click="changeWeek(1)"><i class="fa-solid fa-chevron-right" /></a-button>
           <a-button v-if="!isThisWeek" @click="goToThisWeek">This week</a-button>
         </div>
-        <div>
+        <!-- <div>
           <a-button v-if="browserPermission === 'default'" @click="requestBrowserPermission">
             <i class="fa-regular fa-bell button-icon" />Enable browser notifications
           </a-button>
           <a-tag v-else-if="browserPermission === 'granted'" color="success">Browser notifications on</a-tag>
           <a-tag v-else-if="browserPermission === 'denied'">Browser notifications blocked</a-tag>
-        </div>
+        </div> -->
       </div>
     </a-card>
 

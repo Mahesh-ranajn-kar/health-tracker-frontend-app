@@ -57,7 +57,53 @@
           </div>
         </div>
 
-        <template v-if="otpRequired">
+        <!-- The three reset steps deliberately never create a login session. -->
+        <template v-if="resetStage">
+          <h2 class="auth-title">{{ resetStage === 'email' ? 'Forgot password?' : resetStage === 'code' ? 'Verify reset code' : 'Set a new password' }}</h2>
+
+          <p v-if="resetStage === 'email'" class="auth-help">Enter your account email. If the account is eligible, we'll send a verification code.</p>
+          <a-alert v-if="resetStage === 'code'" type="info" show-icon
+            message="Check your email" :description="`If an account exists for ${resetForm.email}, a reset code has been sent. Check spam too. Wait at least one minute before requesting another code.`" />
+          <p v-if="resetStage === 'password'" class="auth-help">Choose a strong new password with at least 12 characters, including uppercase, lowercase, a number and a special character.</p>
+
+          <a-form class="auth-form" :model="resetForm" @finish="handleResetSubmit">
+            <a-form-item v-if="resetStage === 'email'">
+              <a-input v-model:value="resetForm.email" type="email" placeholder="Enter your account email"
+                autocomplete="email" aria-label="Account email" required size="large">
+                <template #prefix><i class="fa-solid fa-envelope" /></template>
+              </a-input>
+            </a-form-item>
+
+            <a-form-item v-else-if="resetStage === 'code'">
+              <a-input v-model:value="resetForm.code" placeholder="Enter password reset code" aria-label="Password reset code"
+                autocomplete="one-time-code" inputmode="numeric" :maxlength="8" required size="large" />
+            </a-form-item>
+
+            <template v-else>
+              <a-form-item>
+                <a-input-password v-model:value="resetForm.newPassword" placeholder="New password"
+                  autocomplete="new-password" aria-label="New password" required size="large" />
+              </a-form-item>
+              <a-form-item>
+                <a-input-password v-model:value="resetForm.confirmPassword" placeholder="Confirm new password"
+                  autocomplete="new-password" aria-label="Confirm new password" required size="large" />
+              </a-form-item>
+            </template>
+
+            <a-alert v-if="errorMessage" class="auth-alert" :message="errorMessage" type="error" show-icon />
+            <a-button class="auth-submit" type="primary" html-type="submit" block size="large" :loading="isLoading">
+              {{ resetStage === 'email' ? 'Send verification code' : resetStage === 'code' ? 'Verify code' : 'Change password' }}
+            </a-button>
+
+            <a-button v-if="resetStage !== 'email'" class="auth-recovery-link" type="link" block
+              :disabled="isLoading" @click="restartRecovery">Request a new code</a-button>
+            <a-button class="auth-recovery-link" type="link" block :disabled="isLoading" @click="backToLogin">
+              Back to sign in
+            </a-button>
+          </a-form>
+        </template>
+
+        <template v-else-if="otpRequired">
           <h2 class="auth-title">Verify your email</h2>
           <a-alert type="info" show-icon message="Check your email for a verification code"
             :description="`A one-time code was sent to ${otpEmail}`" />
@@ -81,7 +127,7 @@
               :loading="isLoading"
             >Verify and continue</a-button>
 
-            <a-button type="link" block @click="otpRequired = false">Back to sign in</a-button>
+            <a-button type="link" block @click="backToLogin" :disabled="isLoading">Back to sign in</a-button>
           </a-form>
         </template>
 
@@ -89,7 +135,8 @@
           <h2 class="auth-title">{{ isSignup ? 'Create your account' : 'Login to your account' }}</h2>
           <a-segmented block :value="isSignup ? 'signup' : 'login'"
             :options="[{ label: 'Sign In', value: 'login' }, { label: 'Create Account', value: 'signup' }]"
-            @change="switchAuthTab" />
+            @change="switchAuthTab" :disabled="isLoading" />
+          <a-alert v-if="successMessage" class="auth-alert auth-success" type="success" :message="successMessage" show-icon />
           <a-form class="auth-form" :model="form" @finish="handleAuthSubmit">
             <a-form-item v-if="isSignup">
               <a-input v-model:value="form.name" placeholder="Full name" required size="large">
@@ -104,10 +151,21 @@
             </a-form-item>
 
             <a-form-item>
-              <a-input-password v-model:value="form.password" placeholder="Enter password" required size="large">
+              <a-input-password v-model:value="form.password" placeholder="Enter password" :autocomplete="isSignup ? 'new-password' : 'current-password'" aria-label="Password" required size="large">
                 <template #prefix><i class="fa-solid fa-key" /></template>
               </a-input-password>
             </a-form-item>
+
+            <a-form-item v-if="isSignup">
+              <a-input-password v-model:value="form.confirmPassword" placeholder="Confirm password" autocomplete="new-password"
+                aria-label="Confirm password" required size="large">
+                <template #prefix><i class="fa-solid fa-key" /></template>
+              </a-input-password>
+            </a-form-item>
+
+            <div v-if="!isSignup" class="auth-forgot">
+              <a-button type="link" :disabled="isLoading" @click="startRecovery">Forgot password?</a-button>
+            </div>
 
             <a-alert v-if="errorMessage" class="auth-alert" :message="errorMessage" type="error" show-icon />
             <a-button class="auth-submit" type="primary" html-type="submit" block size="large" :loading="isLoading">
@@ -124,6 +182,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from './authService'
+import { clearSessionStorage } from './sessionExpiry.js'
 import { usePulseStore } from "../stores/pulse";
 import "./styles.css"
 
@@ -133,6 +192,13 @@ const pulseStore = usePulseStore();
 const isSignup = ref(false)
 const isLoading = ref(false)
 const errorMessage = ref('')
+const successMessage = ref('')
+const resetStage = ref('')
+const resetChallengeId = ref('')
+const resetToken = ref('')
+let lastResetEmail = ''
+let lastResetRequestedAt = 0
+const resetForm = reactive({ email: '', code: '', newPassword: '', confirmPassword: '' })
 const otpRequired = ref(false)
 const otpCode = ref('')
 const otpChallengeId = ref('')
@@ -141,19 +207,30 @@ const otpEmail = ref('')
 const form = reactive({
   name: '',
   email: '',
-  password: ''
+  password: '',
+  confirmPassword: ''
 })
 
 function switchAuthTab(mode) {
+  if (isLoading.value) return
   isSignup.value = mode === 'signup'
+  errorMessage.value = ''
+  successMessage.value = ''
+  form.password = ''
+  form.confirmPassword = ''
 }
 
 async function handleAuthSubmit() {
+  if (isLoading.value) return
+  errorMessage.value = ''
+  successMessage.value = ''
+  if (isSignup.value && (!form.confirmPassword || form.password !== form.confirmPassword)) {
+    errorMessage.value = 'Passwords do not match'
+    return
+  }
   isLoading.value = true
   errorMessage.value = ''
-  localStorage.removeItem('token')
-  localStorage.removeItem('user')
-  localStorage.removeItem('authenticated')
+  clearSessionStorage()
   pulseStore.clearSession()
 
   try {
@@ -162,11 +239,13 @@ async function handleAuthSubmit() {
       data = await authService.register({
         name: form.name,
         email: form.email,
-        password: form.password
+        password: form.password,
+        confirmPassword: form.confirmPassword
       })
 
       isSignup.value = false
       form.password = ''
+      form.confirmPassword = ''
     } else {
       data = await authService.login({
         email: form.email,
@@ -178,15 +257,19 @@ async function handleAuthSubmit() {
     if(data != null && data?.data !== null) {
       const resData = data.data;
       if (resData?.otpRequired) {
+        otpCode.value = ""
         otpRequired.value = true
         otpChallengeId.value = resData.challengeId
         otpEmail.value = resData?.user?.email || form.email
+        form.password = ''
+        form.confirmPassword = ''
         return
       }
       await completeLogin(resData)
     }
 
   } catch (error) {
+    if (isSignup.value && error.response?.status === 503) isSignup.value = false
     const msg = error.response?.data?.message || 'Authentication failed. Please try again.'
     errorMessage.value = msg
   } finally {
@@ -204,10 +287,12 @@ async function completeLogin(data) {
 
   pulseStore.setCurrentUser(data.user)
   await pulseStore.loadSettings()
-  router.push('/dashboard')
+  if (!localStorage.getItem("token")) return
+  router.replace('/dashboard')
 }
 
 async function verifyOtp() {
+  if (isLoading.value) return
   isLoading.value = true
   errorMessage.value = ''
   try {
@@ -218,5 +303,97 @@ async function verifyOtp() {
   } catch (error) {
     errorMessage.value = error.response?.data?.message || error.message || 'OTP verification failed'
   } finally { isLoading.value = false }
+}
+
+function clearRecoverySecrets() {
+  resetChallengeId.value = ''
+  resetToken.value = ''
+  resetForm.code = ''
+  resetForm.newPassword = ''
+  resetForm.confirmPassword = ''
+}
+
+function startRecovery() {
+  clearRecoverySecrets()
+  resetForm.email = form.email
+  form.password = ''
+  form.confirmPassword = ''
+  errorMessage.value = ''
+  successMessage.value = ''
+  resetStage.value = 'email'
+}
+
+function restartRecovery() {
+  clearRecoverySecrets()
+  resetStage.value = 'email'
+  errorMessage.value = ''
+}
+
+function backToLogin() {
+  resetStage.value = ''
+  otpRequired.value = false
+  otpCode.value = ''
+  otpChallengeId.value = ''
+  clearRecoverySecrets()
+  resetForm.email = ''
+  form.password = ''
+  form.confirmPassword = ''
+  isSignup.value = false
+  errorMessage.value = ''
+}
+
+async function handleResetSubmit() {
+  if (isLoading.value) return
+  errorMessage.value = ''
+  if (resetStage.value === 'password' &&
+      (!resetForm.confirmPassword || resetForm.newPassword !== resetForm.confirmPassword)) {
+    errorMessage.value = 'Passwords do not match'
+    return
+  }
+  isLoading.value = true
+  try {
+    if (resetStage.value === 'email') {
+      const email = resetForm.email.trim().toLowerCase()
+      const remaining = Math.ceil((lastResetRequestedAt + 60_000 - Date.now()) / 1000)
+      if (email === lastResetEmail && remaining > 0) {
+        errorMessage.value = `Please wait ${remaining} seconds before requesting another code.`
+        return
+      }
+      const result = await authService.forgotPassword({ email })
+      if (!result?.data?.challengeId) throw new Error('Could not request a verification code')
+      resetChallengeId.value = result.data.challengeId
+      lastResetEmail = email
+      lastResetRequestedAt = Date.now()
+      resetStage.value = 'code'
+    } else if (resetStage.value === 'code') {
+      const result = await authService.verifyResetOtp({
+        challengeId: resetChallengeId.value,
+        code: resetForm.code.trim()
+      })
+      if (!result?.data?.resetToken) throw new Error('Could not verify the reset code')
+      resetToken.value = result.data.resetToken
+      resetForm.code = ''
+      resetStage.value = 'password'
+    } else if (resetStage.value === 'password') {
+      await authService.resetPassword({
+        resetToken: resetToken.value,
+        newPassword: resetForm.newPassword,
+        confirmPassword: resetForm.confirmPassword
+      })
+      form.email = resetForm.email
+      clearSessionStorage()
+      pulseStore.clearSession()
+      backToLogin()
+      successMessage.value = 'Password changed successfully. Sign in with your new password.'
+    }
+  } catch (error) {
+    errorMessage.value = error.response?.data?.message || error.message || 'Password recovery failed. Please try again.'
+    if (resetStage.value === 'password' && error.response?.status === 401) {
+      clearRecoverySecrets()
+      resetStage.value = 'email'
+    }
+  } finally {
+    isLoading.value = false
+  }
 }
 </script>

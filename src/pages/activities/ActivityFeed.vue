@@ -5,7 +5,7 @@
         <h2>Activity Feed &amp; Logs</h2>
         <p>Every activity that is created or changes status, newest first.</p>
       </div>
-      <UserSelect @change="load" />
+      <UserSelect v-if="isAdmin" @change="load" />
     </div>
 
     <a-card :bordered="false" class="feed-filter-card">

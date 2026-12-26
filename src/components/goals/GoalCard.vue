@@ -18,6 +18,8 @@
       <small>{{ goalHint(goal) }}</small>
     </div>
 
+    <GoalAnalyticsPanel :goal="goal" />
+
     <div class="goal-activities">
       <span class="section-label">
         <i :class="grouped ? 'fa-solid fa-link' : 'fa-solid fa-circle-check'" aria-hidden="true" />
@@ -49,6 +51,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import GoalAnalyticsPanel from './GoalAnalyticsPanel.vue'
 import { statusColor, statusLabel } from '../../pages/activities/activityStatus.js'
 import { METRIC_OPTIONS, goalHint, reminderSummary, statusMeta } from '../../pages/goals/goalUtils.js'
 

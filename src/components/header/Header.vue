@@ -35,7 +35,9 @@
                 <a-list-item>
                   <div class="notification-item">
                     <a-badge :status="item.read ? 'default' : 'processing'" />
-                    <div><strong>{{ item.message }}</strong><small>{{ formatDate(item.createdAt) }}</small></div>
+                    <div><strong>{{ item.message }}</strong><small>{{ formatDate(item.createdAt) }}</small>
+                      <a-button type="link" size="small" @click="viewPost(item)">View post</a-button>
+                    </div>
                   </div>
                   <template v-if="!item.read" #actions>
                     <a-button size="small" type="link" :loading="marking.has(item.id)" @click="markRead(item)">Mark read</a-button>
@@ -54,12 +56,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
+import { notification } from "ant-design-vue";
+import { sessionExpiry } from "../../auth/sessionExpiry.js";
 import { notificationService } from "../../pages/tweets/notificationService.js";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { usePulseStore } from "../../stores/pulse.js";
 const route = useRoute();
+const router = useRouter();
 const { darkMode, globalSearch, settingsReady, settingsBusy } = storeToRefs(usePulseStore());
 const { toggleTheme } = usePulseStore();
 
@@ -83,17 +88,43 @@ const marking = reactive(new Set());
 const markingAll = ref(false);
 const unreadCount = computed(() => notifications.value.filter((item) => !item.read).length);
 
-async function loadNotifications() {
-  if (!localStorage.getItem("token") || notificationsLoading.value) return;
+let pollingTimer
+let disposed = false
+let receivedInitial = false
+let knownIds = new Set()
+
+async function loadNotifications(background = false) {
+  const token = localStorage.getItem("token")
+  if (!token || sessionExpiry.active || notificationsLoading.value || markingAll.value || marking.size || disposed) return;
   notificationsLoading.value = true;
   notificationError.value = "";
   try {
-    notifications.value = await notificationService.list();
+    const entries = await notificationService.list()
+    if (disposed || token !== localStorage.getItem("token")) return
+    const fresh = entries.filter(item => !item.read && item.kind === 'POST' && !knownIds.has(item.id))
+    if (receivedInitial && fresh.length) {
+      // The bell preserves every item; show at most one toast per poll.
+      const newest = fresh[0]
+      notification.info({
+        message: fresh.length > 1 ? `${fresh.length} new community posts` : newest.message,
+        description: fresh.length > 1 ? 'Check your notifications.' : 'Open Community Tweets to view the update.',
+        key: 'community-posts',
+        duration: 5
+      })
+    }
+    receivedInitial = true
+    knownIds = new Set(entries.map(item => item.id))
+    notifications.value = entries
   } catch {
-    notificationError.value = "Could not load notifications.";
+    if (!background) notificationError.value = "Could not load notifications.";
   } finally {
     notificationsLoading.value = false;
   }
+}
+
+async function viewPost(item) {
+  await markRead(item)
+  router.push({ name: 'tweets', query: { postId: item.tweetId } })
 }
 
 function openNotifications(open) {
@@ -132,7 +163,15 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString() : "";
 }
 
-onMounted(loadNotifications);
+onMounted(() => {
+  loadNotifications()
+  pollingTimer = setInterval(() => loadNotifications(true), 5000)
+})
+onUnmounted(() => {
+  disposed = true
+  clearInterval(pollingTimer)
+  notification.destroy('community-posts')
+})
 </script>
 
 <style scoped src="./styles.css"></style>

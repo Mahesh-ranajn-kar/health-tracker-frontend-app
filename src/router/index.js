@@ -21,7 +21,6 @@ const router = createRouter({
     {
       path: '/tweets',
       name: 'tweets',
-      beforeEnter: () => localStorage.getItem('token') ? true : { name: 'login' },
       component: () => import('../pages/tweets/Tweets.vue')
     },
     {
@@ -42,8 +41,7 @@ const router = createRouter({
     {
       path:'/goals',
       name:'goals',
-      component:()=>import('../pages/goals/Goals.vue'),
-      meta: { requiresAuth: true } 
+      component:()=>import('../pages/goals/Goals.vue')
     },
     {
       path: '/profile',
@@ -61,6 +59,24 @@ const router = createRouter({
       redirect: '/'
     }
   ],
+})
+
+// Do not display private pages when the user has no authenticated session.
+router.beforeEach(to => {
+  const token = localStorage.getItem('token')
+  if (!['welcome', 'login'].includes(to.name) && !token) {
+    return { name: 'login' }
+  } else if (['welcome', 'login'].includes(to.name) && token) {
+    return { name: 'dashboard' }
+  } else if (['users'].includes(to.name) && token) {
+    let user = {}
+    try { user = JSON.parse(localStorage.getItem('user') || '{}') } catch { user = {} }
+    const role = String(user.role?.name || user.roleName || user.role || '').toLowerCase()
+    const isAdmin = role === 'admin'
+    if(!isAdmin) 
+      return { name: 'dashboard' }
+  }
+  return true
 })
 
 export default router
