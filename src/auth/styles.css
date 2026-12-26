@@ -285,3 +285,17 @@ html.dark .bubble {
 .auth-forgot .ant-btn-link { padding-right: 0; }
 .auth-recovery-link { margin-top: 8px; }
 .auth-success { margin-top: 16px; }
+
+.signup-rules {
+  margin: -10px 0 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(var(--color-brand-600, 79 70 229) / 6%);
+  color: var(--a-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.signup-rules [role="status"] { margin-left: 8px; white-space: nowrap; }
+.signup-rules ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.signup-rules li { display: flex; gap: 7px; }
+.signup-rules li span { flex: 0 0 14px; text-align: center; }

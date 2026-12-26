@@ -125,7 +125,7 @@ const { isAdmin, selectedUserId, users, usersLoading, usersError } = storeToRefs
 const { activeBrandColor, darkMode } = storeToRefs(usePulseStore())
 const scopedUserId = computed(() => isAdmin.value ? selectedUserId.value : undefined)
 const period = ref(7)
-const periods = [{ label: 'Last 7 days', value: 7 }, { label: 'Last 30 days', value: 30 }]
+const periods = [{ label: 'Last 7 days', value: 7 }, { label: 'Last 30 days', value: 30 }, { label: 'All', value: 'all' }]
 const today = ref(new Date())
 const refreshCount = ref(0)
 const initialState = { data: null, loading: true, error: false, unauthorized: false }
@@ -164,7 +164,7 @@ watch([scopedUserId, refreshCount], ([userId], _, onCleanup) => {
 const metrics = computed(() => summarizeActivities(activityState.value.data ?? [], period.value, today.value))
 const formatDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const formatNumber = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
-const dateRange = computed(() => formatDay.formatRange(parseISODate(metrics.value.start), parseISODate(metrics.value.end)))
+const dateRange = computed(() => `${period.value === 'all' ? 'All time · ' : ''}${formatDay.formatRange(parseISODate(metrics.value.start), parseISODate(metrics.value.end))}`)
 const stats = computed(() => [
   { label: 'Completed activities', value: metrics.value.completed, tone: 'indigo', icon: 'fa-solid fa-check' },
   { label: 'In progress', value: metrics.value.inProgress, tone: 'teal', icon: 'fa-solid fa-play' },

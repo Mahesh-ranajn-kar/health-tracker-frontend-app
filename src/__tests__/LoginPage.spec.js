@@ -54,6 +54,40 @@ beforeEach(() => {
 afterEach(() => wrapper.unmount())
 
 describe('Login and signup', () => {
+  it('shows live password guidance only on signup', async () => {
+    expect(wrapper.find('#signup-rules').exists()).toBe(false)
+    await click('Create Account')
+    const input = wrapper.get('input[placeholder="Enter password"]')
+    expect(wrapper.findAll('#signup-rules li')).toHaveLength(6)
+    for (const [password, missing] of [
+      ['Aa1!' + 'a'.repeat(7), ['12–72']],
+      ['Aa1!' + 'a'.repeat(8), []],
+      ['Aa1!' + 'a'.repeat(68), []],
+      ['Aa1!' + 'a'.repeat(69), ['12–72']],
+      ['With spaces 1', ['symbol']],
+      ['With spaces 1!', []],
+      ['With accents 1!é', ['printable ASCII']],
+      ['lowercase123!', ['uppercase']],
+      ['UPPERCASE123!', ['lowercase']],
+      ['WithoutDigits!', ['number']],
+      ['With spaces 1!', []],
+      ['With spaces', ['12–72', 'number', 'symbol']],
+      ['', ['12–72', 'uppercase', 'lowercase', 'number', 'symbol', 'printable ASCII']]
+    ]) {
+      await fill('Enter password', password)
+      const rules = wrapper.find('#signup-rules')
+      expect(rules.exists()).toBe(missing.length > 0)
+      expect(input.attributes('aria-describedby')).toBe(missing.length ? 'signup-rules' : undefined)
+      if (!missing.length) continue
+      const items = rules.findAll('li')
+      expect(items).toHaveLength(missing.length)
+      missing.forEach((label, index) => expect(items[index].text()).toContain(label))
+      expect(rules.text()).toContain((6 - missing.length) + ' of 6 met')
+    }
+    await click('Sign In')
+    expect(wrapper.find('#signup-rules').exists()).toBe(false)
+  })
+
   it('rejects mismatched confirmation without calling signup', async () => {
     await click('Create Account')
     await fill('Full name', 'Test Member')

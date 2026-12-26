@@ -151,10 +151,22 @@
             </a-form-item>
 
             <a-form-item>
-              <a-input-password v-model:value="form.password" placeholder="Enter password" :autocomplete="isSignup ? 'new-password' : 'current-password'" aria-label="Password" required size="large">
+              <a-input-password v-model:value="form.password" placeholder="Enter password" :autocomplete="isSignup ? 'new-password' : 'current-password'" aria-label="Password"
+                :aria-describedby="showPasswordRules ? 'signup-rules' : undefined" required size="large">
                 <template #prefix><i class="fa-solid fa-key" /></template>
               </a-input-password>
             </a-form-item>
+
+            <div v-if="showPasswordRules" id="signup-rules" class="signup-rules">
+              <strong>Password requirements</strong>
+              <span role="status" aria-atomic="true">{{ passwordRules.length - missingRules.length }} of {{ passwordRules.length }} met</span>
+              <ul>
+                <li v-for="rule in missingRules" :key="rule.label">
+                  <span aria-hidden="true">○</span>
+                  {{ rule.label }}
+                </li>
+              </ul>
+            </div>
 
             <a-form-item v-if="isSignup">
               <a-input-password v-model:value="form.confirmPassword" placeholder="Confirm password" autocomplete="new-password"
@@ -179,7 +191,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { computed, ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService } from './authService'
 import { clearSessionStorage } from './sessionExpiry.js'
@@ -210,6 +222,21 @@ const form = reactive({
   password: '',
   confirmPassword: ''
 })
+
+// Mirror PasswordPolicy.kt for guidance. The server enforces the active mode.
+const passwordRules = computed(() => {
+  const value = form.password
+  return [
+    { label: 'Minimum 12 characters', met: value.length >= 12 && value.length <= 72 },
+    { label: 'One uppercase letter (A–Z)', met: /[A-Z]/.test(value) },
+    { label: 'One lowercase letter (a–z)', met: /[a-z]/.test(value) },
+    { label: 'One number (0–9)', met: /[0-9]/.test(value) },
+    { label: 'One symbol, such as !, @ or #', met: /[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(value) },
+    { label: 'Only printable ASCII characters. Spaces are allowed but don’t count as symbols.', met: /^[\x20-\x7e]+$/.test(value) }
+  ]
+})
+const missingRules = computed(() => passwordRules.value.filter(rule => !rule.met))
+const showPasswordRules = computed(() => isSignup.value && missingRules.value.length > 0)
 
 function switchAuthTab(mode) {
   if (isLoading.value) return
