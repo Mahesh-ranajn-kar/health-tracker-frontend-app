@@ -143,6 +143,11 @@ import { storeToRefs } from "pinia";
 import { useActivitiesStore } from "./activities.store.js";
 import UserSelect from "../../components/common/UserSelect.vue";
 import { ACTIVITY_STATUS_OPTIONS } from "./activityStatus.js";
+import { useViewUserStore } from '../../stores/viewUser.js'
+
+const viewUser = useViewUserStore()
+viewUser.init()
+const { isAdmin } = storeToRefs(viewUser)
 const activitiesStore = useActivitiesStore();
 const {
   filteredCrud,

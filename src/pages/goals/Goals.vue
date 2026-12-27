@@ -210,8 +210,11 @@ import "./styles.css"
 
 const store = useGoalsStore()
 const viewUser = useViewUserStore()
+viewUser.init()
+const { isAdmin } = storeToRefs(viewUser)
+
 const viewingOwnGoals = computed(() => viewUser.selectedUserId === viewUser.ownerId)
-const { weekStart, allWeeks, goals, myActivities, reminders, loading, saving, error, remindersAllowed, modalOpen, isEditing, draft, browserPermission, unreadReminders, isThisWeek, stats } = storeToRefs(store)
+const { weekStart, allWeeks, goals, myActivities, reminders, loading, saving, error, remindersAllowed, modalOpen, isEditing, draft, unreadReminders, isThisWeek, stats } = storeToRefs(store)
 const {
   fetchGoals,
   fetchReminders,
@@ -224,8 +227,7 @@ const {
   removeActivityFromGoal,
   markReminderRead,
   markAllRemindersRead,
-  sendReminderNow,
-  requestBrowserPermission
+  sendReminderNow
 } = store
 
 // Also sync when opening a different goal with the same switch value.
