@@ -51,6 +51,11 @@ import UserSelect from '../../components/common/UserSelect.vue'
 import { useActivityLogStore } from './activityLog.store.js'
 import { logColors, logIcon, statusColor, statusLabel } from './activityStatus.js'
 import { formatDateTime } from '../../utils/utils.js'
+import { useViewUserStore } from '../../stores/viewUser.js'
+
+const viewUser = useViewUserStore()
+viewUser.init()
+const { isAdmin } = storeToRefs(viewUser)
 
 const store = useActivityLogStore()
 const { logs, loading, error } = storeToRefs(store)
