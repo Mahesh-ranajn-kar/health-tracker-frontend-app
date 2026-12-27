@@ -63,11 +63,11 @@
       <a-result status="error" title="Connection failed" sub-title="Unable to connect to the PulseTrack server.
     Please try again in a few moments." />
 
-      <!-- <template #footer>
-        <a-button type="primary" >
-          Retry connection
+      <template #footer>
+        <a-button type="primary" @click="clear">
+          Close
         </a-button>
-      </template> -->
+      </template>
     </a-modal>
   </a-config-provider>
 </template>
@@ -81,7 +81,7 @@ import { storeToRefs } from 'pinia'
 import { theme } from 'ant-design-vue'
 import Sidebar from './components/sidebar/SideBar.vue'
 import Header from './components/header/Header.vue'
-import { serverUnavailable } from './services/serverStatus.js'
+import { serverUnavailable, markServerReachable } from './services/serverStatus.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -95,14 +95,20 @@ function stopCountdown() {
   clearInterval(logoutTimer)
   logoutTimer = undefined
 }
+
+function clear() {
+  clearSessionStorage()
+  pulseStore.clearSession()
+  router.replace({ name: 'login' })
+  markServerReachable()
+}
+
 function logout() {
   if (sessionExpiry.token !== localStorage.getItem('token')) {
     resetSessionExpiry()
     return
   }
-  clearSessionStorage()
-  pulseStore.clearSession()
-  router.replace({ name: 'login' })
+  clear()
 }
 function updateCountdown() {
   seconds.value = Math.max(0, Math.ceil((sessionExpiry.deadline - Date.now()) / 1000))
