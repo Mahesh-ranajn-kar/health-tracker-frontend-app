@@ -2,7 +2,9 @@ import axios from 'axios'
 import { reportUnauthorized } from '../auth/sessionExpiry.js'
 import { reportServerUnavailable, markServerReachable } from './serverStatus.js'
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:7070').replace(/\/+$/, '')
+const baseUrl = import.meta.env.PROD
+  ? ''
+  : (import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:7070').replace(/\/+$/, '')
 
 const api = axios.create({
   baseURL: `${baseUrl}/api`,
