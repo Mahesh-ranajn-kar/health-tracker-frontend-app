@@ -176,6 +176,7 @@
             </a-form-item>
 
             <div v-if="!isSignup" class="auth-forgot">
+              <a-button type="link" :disabled="isLoading" @click="router.replace('/')">Back to home?</a-button>
               <a-button type="link" :disabled="isLoading" @click="startRecovery">Forgot password?</a-button>
             </div>
 

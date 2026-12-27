@@ -278,7 +278,7 @@ html.dark .bubble {
 }
 .auth-forgot {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-top: -12px;
   margin-bottom: 12px;
 }
