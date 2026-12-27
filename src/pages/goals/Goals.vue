@@ -165,15 +165,14 @@
         />
 
         <a-form-item label="Reminders">
-          <a-switch aria-label="Remind me about this goal" v-model:checked="draft.reminderEnabled" :disabled="!remindersAllowed" />
-          <span class="switch-label">Remind me about this goal</span>
+          <a-switch aria-label="Remind me about this goal in the app and by email" v-model:checked="draft.reminderEnabled" :disabled="!remindersAllowed" />
+          <span class="switch-label">Remind me about this goal in the app and by email</span>
           <p v-if="!remindersAllowed" class="switch-label"><template v-if="viewingOwnGoals">Enable Email Notifications in <router-link to="/settings">Settings</router-link> first.</template><template v-else>The selected user must enable Email Notifications in their own Settings first.</template></p>
           <div v-if="remindersAllowed && draft.reminderEnabled" class="reminder-config">
             <a-checkbox-group v-model:value="draft.reminderDays" :options="DAY_OPTIONS" />
             <div class="reminder-row">
               <span>At</span>
               <a-input v-model:value="draft.reminderTime" type="time" style="width: 130px" />
-              <a-checkbox v-model:checked="draft.reminderEmail">Also email me</a-checkbox>
             </div>
           </div>
         </a-form-item>
@@ -228,6 +227,13 @@ const {
   sendReminderNow,
   requestBrowserPermission
 } = store
+
+// Also sync when opening a different goal with the same switch value.
+watch(
+  [draft, () => draft.value.reminderEnabled],
+  ([goal, enabled]) => { goal.reminderEmail = enabled },
+  { immediate: true, flush: 'sync' }
+)
 
 const statCards = computed(() => [
   { label: allWeeks.value ? 'All goals' : isThisWeek.value ? 'Goals this week' : 'Goals in selected week', value: stats.value.total, icon: 'fa-solid fa-bullseye', bg: '#eef2ff', color: '#4f46e5' },
